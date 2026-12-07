@@ -43,11 +43,11 @@ function dateError(value: string) {
 }
 
 /** Values are keys under `validation.` in the translations. */
-export function validatePet(form: PetFormValues, editing: boolean): PetFormErrors {
+export function validatePet(form: PetFormValues, pet?: Pet): PetFormErrors {
   const errors: PetFormErrors = {
     name: form.name.trim() ? undefined : 'required',
-    // The API requires a microchip number when a pet is updated, though not when it is created.
-    microchipNumber: editing && !form.microchipNumber.trim() ? 'microchipRequired' : undefined,
+    // A pet may have no chip, but the API never erases a registered number.
+    microchipNumber: pet?.microchipNumber && !form.microchipNumber.trim() ? 'microchipRemoved' : undefined,
     birthDate: dateError(form.birthDate),
     sterilizedAt: form.isSterilized ? dateError(form.sterilizedAt) : undefined,
   }

@@ -17,6 +17,7 @@ import {
   vaccinationFormValues,
   type VaccinationFormValues,
 } from '@/pets/vaccinationForm'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 
 const FIELDS = Object.keys(vaccinationFormValues()) as (keyof VaccinationFormValues)[]
 
@@ -39,6 +40,7 @@ export default function VaccinationScreen() {
 function VaccinationForm({ petId, record }: { petId: string; record?: Vaccination }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const once = useSubmitOnce()
   const [form, setForm] = useState(() => vaccinationFormValues(record))
   const [invalid, setInvalid] = useState<ReturnType<typeof validateVaccination>>({})
   const save = useMutation({
@@ -57,8 +59,8 @@ function VaccinationForm({ petId, record }: { petId: string; record?: Vaccinatio
   function submit() {
     const found = validateVaccination(form, !!record)
     setInvalid(found)
-    save.reset()
-    if (Object.keys(found).length === 0) save.mutate()
+    if (Object.keys(found).length > 0) return save.reset()
+    once(() => save.mutateAsync())
   }
 
   const server = serverFieldErrors(save.error, FIELDS)

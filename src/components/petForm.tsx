@@ -9,6 +9,7 @@ import { PET_LIMITS, petFormValues, toPetRequest, validatePet, type PetFormValue
 import { ChoiceField } from './controls'
 import { Field, FormScreen, Notice } from './form'
 import { Button } from './ui'
+import { useSubmitOnce } from './useSubmitOnce'
 
 const FIELDS = Object.keys(petFormValues()) as (keyof PetFormValues)[]
 const MICROCHIP_CODES = /^(MICROCHIP_|AIRS_)/
@@ -19,15 +20,16 @@ export function PetForm({ pet, onSave }: { pet?: Pet; onSave: (request: PetReque
   const [form, setForm] = useState(() => petFormValues(pet))
   const [invalid, setInvalid] = useState<ReturnType<typeof validatePet>>({})
   const save = useMutation({ mutationFn: onSave })
+  const once = useSubmitOnce()
 
   const set = <K extends keyof PetFormValues>(key: K, value: PetFormValues[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
 
   function submit() {
-    const found = validatePet(form, !!pet)
+    const found = validatePet(form, pet)
     setInvalid(found)
-    save.reset()
-    if (Object.keys(found).length === 0) save.mutate(toPetRequest(form, pet))
+    if (Object.keys(found).length > 0) return save.reset()
+    once(() => save.mutateAsync(toPetRequest(form, pet)))
   }
 
   const server = serverFieldErrors(save.error, FIELDS)

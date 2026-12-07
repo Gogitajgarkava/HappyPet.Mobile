@@ -11,6 +11,7 @@ import { serverFieldErrors } from '@/pets/errors'
 import { addressAt, currentPosition } from '@/pets/location'
 import { lostFormValues, toLostRequest, validateLost, type LostFormValues } from '@/pets/lostForm'
 import { refreshPet } from '@/pets/queries'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 
 const SERVER_FIELDS = ['lastSeenAt', 'latitude', 'longitude', 'lastSeenAddress', 'contactPhone'] as const
 
@@ -18,6 +19,7 @@ export default function ReportLostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const once = useSubmitOnce()
   const [form, setForm] = useState(() => lostFormValues())
   const [invalid, setInvalid] = useState<ReturnType<typeof validateLost>>({})
 
@@ -47,8 +49,8 @@ export default function ReportLostScreen() {
   function submit() {
     const found = validateLost(form)
     setInvalid(found)
-    save.reset()
-    if (Object.keys(found).length === 0) save.mutate()
+    if (Object.keys(found).length > 0) return save.reset()
+    once(() => save.mutateAsync())
   }
 
   const server = serverFieldErrors(save.error, SERVER_FIELDS)
