@@ -26,7 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<unknown>(null)
 
   const signedOut = useCallback(() => {
-    queryClient.clear()
+    // Only private data: public lists may be loading at the same time.
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'public' })
     setUser(null)
     setStatus('signedOut')
   }, [queryClient])

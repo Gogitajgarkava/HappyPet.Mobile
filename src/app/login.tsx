@@ -1,15 +1,17 @@
+import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
+import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
-import { Button, useTheme } from '@/components/ui'
+import { Field, FormScreen, LinkButton, Notice } from '@/components/form'
+import { Button } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 
 export default function LoginScreen() {
+  const params = useLocalSearchParams<{ email?: string; verified?: string }>()
   const { login } = useAuth()
   const { t } = useTranslation()
-  const theme = useTheme()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(params.email ?? '')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ cause: unknown } | 'required' | null>(null)
@@ -26,48 +28,43 @@ export default function LoginScreen() {
     }
   }
 
-  const input = [styles.input, { backgroundColor: theme.surface, borderColor: theme.line, color: theme.fg }]
+  const unverified =
+    failure !== null &&
+    failure !== 'required' &&
+    failure.cause instanceof ApiError &&
+    failure.cause.code === 'EMAIL_NOT_VERIFIED'
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, { color: theme.fg }]}>{t('login.title')}</Text>
-        <Text style={{ color: theme.muted }}>{t('login.subtitle')}</Text>
-        <TextInput
-          style={input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={t('login.email')}
-          placeholderTextColor={theme.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          autoComplete="email"
+    <FormScreen title={t('login.title')} subtitle={t('login.subtitle')}>
+      {params.verified && !failure ? <Notice tone="success" text={t('verify.done')} /> : null}
+      <Field
+        label={t('login.email')}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <Field
+        label={t('login.password')}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="password"
+        onSubmitEditing={submit}
+      />
+      {failure && (
+        <Notice tone="danger" text={failure === 'required' ? t('login.required') : errorMessage(failure.cause)} />
+      )}
+      {unverified && (
+        <LinkButton
+          title={t('verify.enterCode')}
+          onPress={() => router.push({ pathname: '/verify-email', params: { email: email.trim() } })}
         />
-        <TextInput
-          style={input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder={t('login.password')}
-          placeholderTextColor={theme.muted}
-          secureTextEntry
-          autoComplete="password"
-          onSubmitEditing={submit}
-        />
-        {failure && (
-          <Text accessibilityRole="alert" style={{ color: theme.danger }}>
-            {failure === 'required' ? t('login.required') : errorMessage(failure.cause)}
-          </Text>
-        )}
-        <Button title={t('login.submit')} onPress={submit} busy={busy} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      )}
+      <Button title={t('login.submit')} onPress={submit} busy={busy} />
+      <LinkButton title={t('register.open')} onPress={() => router.push('/register')} />
+    </FormScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 14 },
-  title: { fontSize: 28, fontWeight: '800' },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
-})

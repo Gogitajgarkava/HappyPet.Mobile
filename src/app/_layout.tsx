@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Stack } from 'expo-router'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useTranslation } from 'react-i18next'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
-import { ErrorState, LanguageButton, Loading, useTheme } from '@/components/ui'
+import { Loading, SettingsButton } from '@/components/ui'
 import '@/i18n'
+import { AppThemeProvider, useAppTheme } from '@/theme'
+
+export const unstable_settings = { anchor: '(tabs)' }
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -13,39 +16,66 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Screens />
-        <StatusBar style="auto" />
-      </AuthProvider>
+      <AppThemeProvider>
+        <AuthProvider>
+          <Navigation />
+        </AuthProvider>
+      </AppThemeProvider>
     </QueryClientProvider>
   )
 }
 
-function Screens() {
-  const { status, error, retry } = useAuth()
-  const { t } = useTranslation()
-  const theme = useTheme()
-
-  if (status === 'loading') return <Loading />
-  if (status === 'offline') return <ErrorState error={error} onRetry={retry} />
-
-  const signedIn = status === 'signedIn'
+/** Gives headers, the tab bar and screen transitions the chosen colours. */
+function Navigation() {
+  const { isDark, colors } = useAppTheme()
+  const base = isDark ? DarkTheme : DefaultTheme
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: theme.surface },
-        headerTintColor: theme.fg,
-        headerTransparent: false,
-        contentStyle: { backgroundColor: theme.bg },
-        headerRight: () => <LanguageButton />,
+    <ThemeProvider
+      value={{
+        ...base,
+        colors: {
+          ...base.colors,
+          primary: colors.brand,
+          background: colors.bg,
+          card: colors.surface,
+          text: colors.fg,
+          border: colors.line,
+          notification: colors.danger,
+        },
       }}
     >
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" options={{ title: t('pets.title') }} />
+      <Screens />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+    </ThemeProvider>
+  )
+}
+
+function Screens() {
+  const { status } = useAuth()
+  const { t } = useTranslation()
+
+  if (status === 'loading') return <Loading />
+
+  // Browsing is public. Only a signed-in user's own data is protected.
+  const signedIn = status === 'signedIn'
+  return (
+    <Stack screenOptions={{ headerTransparent: false, headerRight: () => <SettingsButton /> }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="adoptions/[id]" options={{ title: t('tabs.adoptions') }} />
+      <Stack.Screen name="marketplace/[id]" options={{ title: t('tabs.marketplace') }} />
+      <Stack.Screen name="shelters/[id]" options={{ title: t('shelter.title') }} />
+      <Stack.Screen name="p/[token]" options={{ title: t('pet.title') }} />
+      <Stack.Screen
+        name="settings"
+        options={{ title: t('settings.title'), presentation: 'modal', headerRight: undefined }}
+      />
+      <Stack.Protected guard={signedIn} redirectTo="/my-pets">
         <Stack.Screen name="pets/[id]" options={{ title: t('pet.title') }} />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn} redirectTo="/my-pets">
         <Stack.Screen name="login" options={{ title: t('appName') }} />
+        <Stack.Screen name="register" options={{ title: t('appName') }} />
+        <Stack.Screen name="verify-email" options={{ title: t('appName') }} />
       </Stack.Protected>
     </Stack>
   )

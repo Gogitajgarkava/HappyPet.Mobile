@@ -1,5 +1,5 @@
 import Constants from 'expo-constants'
-import * as SecureStore from 'expo-secure-store'
+import { storage } from './storage'
 import type { Session } from './types'
 
 const REFRESH_KEY = 'happypet.refresh'
@@ -16,13 +16,23 @@ function resolveBaseUrl() {
 export const API_BASE_URL = resolveBaseUrl()
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string) {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly fieldErrors?: Record<string, string[]>,
+  ) {
     super(code)
     this.name = 'ApiError'
   }
 }
 
 let accessToken: string | null = null
+let language: 'ka' | 'en' = 'ka'
+
+/** The API answers errors in the language the app is showing. */
+export function setApiLanguage(next: string) {
+  language = next === 'en' ? 'en' : 'ka'
+}
 let refreshing: Promise<Session | null> | null = null
 let onSessionExpired: (() => void) | null = null
 
@@ -39,6 +49,7 @@ async function send(path: string, init: RequestInit) {
       signal: controller.signal,
       headers: {
         'X-Client': 'mobile',
+        'Accept-Language': language,
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
@@ -51,18 +62,20 @@ async function send(path: string, init: RequestInit) {
 }
 
 async function toError(response: Response) {
-  const body = (await response.json().catch(() => null)) as { code?: string } | null
-  return new ApiError(response.status, body?.code ?? `HTTP_${response.status}`)
+  const body = (await response.json().catch(() => null)) as
+    | { code?: string; errors?: Record<string, string[]> | null }
+    | null
+  return new ApiError(response.status, body?.code ?? `HTTP_${response.status}`, body?.errors ?? undefined)
 }
 
 async function store(session: Session) {
   accessToken = session.accessToken
-  if (session.refreshToken) await SecureStore.setItemAsync(REFRESH_KEY, session.refreshToken)
+  if (session.refreshToken) await storage.set(REFRESH_KEY, session.refreshToken)
 }
 
 async function clear() {
   accessToken = null
-  await SecureStore.deleteItemAsync(REFRESH_KEY)
+  await storage.remove(REFRESH_KEY)
 }
 
 export async function login(email: string, password: string) {
@@ -84,7 +97,7 @@ export async function login(email: string, password: string) {
  */
 export function refreshSession(): Promise<Session | null> {
   refreshing ??= (async () => {
-    const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY)
+    const refreshToken = await storage.get(REFRESH_KEY)
     if (!refreshToken) return null
     const response = await send('/api/v1/auth/refresh', {
       method: 'POST',
@@ -105,7 +118,7 @@ export function refreshSession(): Promise<Session | null> {
 }
 
 export async function logout() {
-  const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY)
+  const refreshToken = await storage.get(REFRESH_KEY)
   try {
     if (refreshToken) {
       await send('/api/v1/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) })
@@ -114,6 +127,12 @@ export async function logout() {
     // The local session is cleared even if the server cannot be reached.
   }
   await clear()
+}
+
+/** For anonymous calls such as registration: a 401 is never retried. */
+export async function apiPost(path: string, body: object) {
+  const response = await send(path, { method: 'POST', body: JSON.stringify(body) })
+  if (!response.ok) throw await toError(response)
 }
 
 export async function apiGet<T>(path: string, retry = true): Promise<T> {
