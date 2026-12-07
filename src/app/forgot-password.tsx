@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { apiPost } from '@/api/client'
 import { Field, FormScreen, LinkButton, Notice } from '@/components/form'
 import { Button } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 
 export default function ForgotPasswordScreen() {
@@ -11,6 +12,7 @@ export default function ForgotPasswordScreen() {
   const { t } = useTranslation()
   const [email, setEmail] = useState(initialEmail ?? '')
   const [busy, setBusy] = useState(false)
+  const once = useSubmitOnce()
   const [notice, setNotice] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null)
 
   async function submit() {
@@ -48,7 +50,7 @@ export default function ForgotPasswordScreen() {
       />
       <Notice tone="muted" text={t('password.codeHint')} />
       {notice && <Notice {...notice} />}
-      <Button title={t('password.sendCode')} onPress={submit} busy={busy} />
+      <Button title={t('password.sendCode')} onPress={() => once(submit)} busy={busy} />
       <LinkButton title={t('login.submit')} onPress={() => router.replace('/login')} />
     </FormScreen>
   )

@@ -98,6 +98,8 @@ export const en: typeof ka = {
     buyerPhone: 'Buyer phone (optional)',
     buyerAddress: 'Buyer address (optional)',
     notes: 'Notes (optional)',
+    inactive: 'This listing is no longer active.',
+    confirmWithdraw: 'Yes, withdraw',
   },
   adoption: {
     apply: 'Apply to adopt',
@@ -114,7 +116,7 @@ export const en: typeof ka = {
     mySubtitle: 'Track your applications and shelter decisions.',
     myEmpty: 'You have not sent an application yet.',
     withdraw: 'Withdraw application',
-    withdrawQuestion: 'Withdraw this adoption application?',
+    withdrawQuestion: 'Withdraw this adoption application? You will not be able to apply for this listing again.',
     sent: 'Your application was sent. The shelter will contact you.',
     applicationTitle: 'Adoption application',
     notAccepting: 'This listing is not accepting applications right now.',
@@ -124,6 +126,7 @@ export const en: typeof ka = {
       Adopted: 'Adopted',
       Withdrawn: 'Withdrawn',
     },
+    confirmWithdraw: 'Yes, withdraw',
   },
   application: {
     statusLabel: 'Status',
@@ -392,6 +395,10 @@ export const en: typeof ka = {
   species: { Dog: 'Dog', Cat: 'Cat', Other: 'Other' },
   gender: { Male: 'Male', Female: 'Female', Neutered: 'Neutered', Spayed: 'Spayed' },
   size: { Small: 'Small', Medium: 'Medium', Large: 'Large' },
+  crash: {
+    title: 'Something went wrong',
+    text: 'The app could not show this screen. Please try again.',
+  },
   errors: {
     unknown: 'Something went wrong.',
     NETWORK: 'Cannot reach the server at {{url}}',
@@ -409,5 +416,15 @@ export const en: typeof ka = {
     AIRS_MICROCHIP_NOT_FOUND: 'This microchip was not found in the registry.',
     AIRS_OWNER_MISMATCH: 'The microchip is registered to a different owner.',
     AIRS_UNAVAILABLE: 'The animal registry is unavailable right now. Try again later.',
+    LISTING_NOT_FOUND: 'Listing not found.',
+    LISTING_EXPIRED: 'This listing has expired.',
+    INVALID_LISTING_STATE: 'The listing’s current status does not allow this.',
+    ACTIVE_LISTING_EXISTS: 'This pet already has an active listing.',
+    APPLICATION_ALREADY_EXISTS: 'You have already applied for this listing (a withdrawn application counts). See “My applications”.',
+    INVALID_APPLICATION_STATE: 'The application’s current status does not allow this.',
+    OWN_LISTING_APPLICATION: 'You cannot apply for your own listing.',
+    SHELTER_NOT_ACCEPTING: 'The shelter is not accepting applications right now.',
+    SHELTER_NOT_VERIFIED: 'The shelter is not verified yet.',
+    PHOTO_LIMIT_REACHED: 'The photo limit has been reached.',
   },
 }

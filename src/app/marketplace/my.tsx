@@ -5,6 +5,7 @@ import type { MarketplaceListing } from '@/api/types'
 import { PagedList, PetRow, primaryPhoto } from '@/components/browse'
 import { Button, Intro } from '@/components/ui'
 import { formatDate } from '@/i18n'
+import { listingStatus } from '@/marketplace/status'
 
 export default function MyListingsScreen() {
   const { t } = useTranslation()
@@ -21,8 +22,7 @@ export default function MyListingsScreen() {
         emptyText={t('marketplace.myEmpty')}
         emptyIcon="pricetag-outline"
         renderItem={(item) => {
-          const expired = item.status === 'Active' && new Date(item.expiresAt) <= new Date()
-          const status = expired ? 'Expired' : item.status
+          const status = listingStatus(item)
           return (
             <PetRow
               photo={primaryPhoto(item.photos)}

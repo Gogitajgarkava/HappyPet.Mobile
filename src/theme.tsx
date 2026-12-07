@@ -14,6 +14,8 @@ const dark: typeof light = {
   danger: '#f28b8f', warning: '#e0ab52', warningBg: '#2b2111', accent: '#ef9268',
 }
 
+export const palettes = { light, dark }
+
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 const STORAGE_KEY = 'happypet.theme'

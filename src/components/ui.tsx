@@ -134,12 +134,15 @@ export function DeleteButton({
   title,
   question,
   accessibilityLabel,
+  confirmTitle,
   busy,
   onConfirm,
 }: {
   title: string
   question: string
   accessibilityLabel?: string
+  /** Set when the action is not a deletion. */
+  confirmTitle?: string
   busy?: boolean
   onConfirm: () => void
 }) {
@@ -155,7 +158,7 @@ export function DeleteButton({
         {question}
       </Text>
       <Button secondary title={t('cancel')} disabled={busy} onPress={() => setAsking(false)} />
-      <Button danger title={t('confirmDelete')} busy={busy} onPress={onConfirm} />
+      <Button danger title={confirmTitle ?? t('confirmDelete')} busy={busy} onPress={onConfirm} />
     </View>
   )
 }

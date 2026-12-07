@@ -10,6 +10,9 @@ import { AppThemeProvider, useAppTheme } from '@/theme'
 
 export const unstable_settings = { anchor: '(tabs)' }
 
+// Shown instead of a blank screen if anything below throws while rendering.
+export { CrashScreen as ErrorBoundary } from '@/components/crashScreen'
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })

@@ -50,6 +50,7 @@ export function Field({
       >
         <TextInput
           accessibilityLabel={label}
+          accessibilityHint={error}
           placeholderTextColor={theme.muted}
           style={[styles.input, input.multiline && styles.multiline, { color: theme.fg }]}
           secureTextEntry={secureTextEntry && !revealed}

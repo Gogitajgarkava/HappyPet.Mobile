@@ -59,6 +59,7 @@ export default function ApplicationScreen() {
         <DeleteButton
           title={t('adoption.withdraw')}
           question={t('adoption.withdrawQuestion')}
+          confirmTitle={t('adoption.confirmWithdraw')}
           busy={withdraw.isPending}
           onConfirm={() => withdraw.mutate()}
         />

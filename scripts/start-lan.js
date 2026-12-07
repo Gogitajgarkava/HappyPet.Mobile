@@ -10,7 +10,11 @@ const address = process.env.REACT_NATIVE_PACKAGER_HOSTNAME
 if (address) console.log(`Using ${address} (API expected at http://${address}:5246)`)
 else console.log('No Wi-Fi address found; letting Expo choose.')
 
-spawn('npx', ['expo', 'start', ...process.argv.slice(2)], {
+// Expo Go unless a development build is asked for.
+const args = process.argv.slice(2)
+if (!args.includes('--dev-client')) args.unshift('--go')
+
+spawn('npx', ['expo', 'start', ...args], {
   stdio: 'inherit',
   shell: true,
   env: { ...process.env, ...(address ? { REACT_NATIVE_PACKAGER_HOSTNAME: address } : {}) },

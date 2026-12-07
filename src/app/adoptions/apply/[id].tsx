@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/auth/AuthContext'
 import { Field, FormScreen, LinkButton, Notice } from '@/components/form'
 import { Button, ErrorState, Loading } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 import { serverFieldErrors } from '@/pets/errors'
 
@@ -23,6 +24,7 @@ export default function ApplyForAdoptionScreen() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const queryClient = useQueryClient()
+  const once = useSubmitOnce()
   const [form, setForm] = useState(() => adoptionApplicationFormValues(user))
   const [invalid, setInvalid] = useState<ReturnType<typeof validateAdoptionApplication>>({})
   const listing = useQuery({
@@ -63,7 +65,16 @@ export default function ApplyForAdoptionScreen() {
     const found = validateAdoptionApplication(form)
     setInvalid(found)
     apply.reset()
-    if (Object.keys(found).length === 0) apply.mutate(form)
+    if (Object.keys(found).length === 0) once(() => apply.mutateAsync(form))
+  }
+
+  if (listing.data.status !== 'Active') {
+    return (
+      <FormScreen title={t('adoption.applyTitle')} subtitle={listing.data.petName}>
+        <Notice tone="muted" text={t('adoption.notAccepting')} />
+        <LinkButton title={t('adoption.my')} onPress={() => router.push('/adoptions/my-applications')} />
+      </FormScreen>
+    )
   }
 
   return (

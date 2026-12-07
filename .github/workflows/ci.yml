@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   check:
-    name: Type check, lint and bundle
+    name: Type check, lint, test and bundle
     runs-on: ubuntu-latest
 
     steps:
@@ -40,6 +40,13 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Test
+        run: npm run test:ci
+
+      # Checks dependency versions against the Expo SDK and validates the config.
+      - name: Expo doctor
+        run: npx --yes expo-doctor
 
       # Proves the app can be packaged: catches broken imports that types miss.
       - name: Bundle for Android

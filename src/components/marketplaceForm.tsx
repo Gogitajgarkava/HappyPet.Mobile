@@ -15,6 +15,7 @@ import { ChoiceField } from './controls'
 import { Field, FormScreen, Notice } from './form'
 import { MarketplacePhotos } from './marketplacePhotos'
 import { Button } from './ui'
+import { useSubmitOnce } from './useSubmitOnce'
 
 const FIELDS = Object.keys(marketplaceFormValues()) as (keyof MarketplaceFormValues)[]
 
@@ -30,6 +31,7 @@ export function MarketplaceForm({
   const [form, setForm] = useState(() => marketplaceFormValues(listing))
   const [invalid, setInvalid] = useState<ReturnType<typeof validateMarketplace>>({})
   const save = useMutation({ mutationFn: onSave })
+  const once = useSubmitOnce()
 
   const set = <K extends keyof MarketplaceFormValues>(key: K, value: MarketplaceFormValues[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -38,7 +40,7 @@ export function MarketplaceForm({
     const found = validateMarketplace(form)
     setInvalid(found)
     save.reset()
-    if (Object.keys(found).length === 0) save.mutate(toMarketplaceRequest(form, listing))
+    if (Object.keys(found).length === 0) once(() => save.mutateAsync(toMarketplaceRequest(form, listing)))
   }
 
   const server = serverFieldErrors(save.error, FIELDS)
@@ -48,7 +50,7 @@ export function MarketplaceForm({
     key: keyof typeof MARKETPLACE_LIMITS,
     label: string,
     props: {
-      keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation'
+      keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'phone-pad'
       multiline?: boolean
     } = {},
   ) => (
@@ -141,7 +143,7 @@ export function MarketplaceForm({
       />
       {form.listingType === 'Sale' && text('price', t('marketplace.price'), { keyboardType: 'decimal-pad' })}
       {text('city', t('marketplace.city'))}
-      {text('contactPhone', t('marketplace.contactPhone'), { keyboardType: 'numbers-and-punctuation' })}
+      {text('contactPhone', t('marketplace.contactPhone'), { keyboardType: 'phone-pad' })}
       {text('description', t('marketplace.description'), { multiline: true })}
       {Object.keys(invalid).length > 0 && <Notice tone="danger" text={t('register.fix')} />}
       {save.isError && (

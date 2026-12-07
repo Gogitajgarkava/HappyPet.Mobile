@@ -180,12 +180,72 @@ src/
 
 სხვა მისამართზე მდებარე API-სთვის შექმენი `.env.local` ფაილი (ნიმუში: `.env.example`).
 
-### კოდის შემოწმება
+> პროექტში `expo-dev-client` დაყენებულია, ამიტომ `npm start`, `npm run start:lan`, `npm run android` და `npm run ios` სპეციალურად Expo Go-ს ხსნის (`--go`). development build-თან სამუშაოდ გამოიყენე `npm run start:dev-client`.
+
+### კოდის შემოწმება და ტესტები
 
 ```bash
 npm run typecheck   # ტიპების შემოწმება
 npm run lint        # კოდის სტილის შემოწმება
+npm test            # ავტომატური ტესტები (Jest)
+npm run test:ci     # ტესტები CI რეჟიმში
+npx expo-doctor     # დამოკიდებულებებისა და კონფიგურაციის შემოწმება
+npx expo export --platform android   # აპის შეფუთვა შესამოწმებლად
 ```
+
+ტესტები `__tests__/` საქაღალდეშია და სერვერს არ საჭიროებს. ისინი ამოწმებს ფორმების წესებს, თარიღებს, შეცდომის ტექსტებს, API კლიენტს (ქსელის გათიშვა, სესიის განახლება, 204 პასუხი) და შეცდომის ეკრანს. ეკრანების სრული გავლა და ტელეფონის ფუნქციები (კამერა, GPS, შეტყობინებები) ტესტებით **არ** იფარება.
+
+იგივე შემოწმებები ყოველ push-ზე GitHub Actions-ში ეშვება.
+
+---
+
+## გარემოს ცვლადები
+
+| ცვლადი | დანიშნულება | სად იწერება |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | API-ს მისამართი | ლოკალურად `.env.local`, build-ისთვის EAS environment |
+
+- ცვლადის გარეშე აპი `http://<Expo-ს კომპიუტერი>:5246` მისამართს იყენებს, ხოლო დაყენებულ build-ში ეს `http://localhost:5246` ხდება და **სერვერთან კავშირი არ იქნება**.
+- `production` build ჩერდება, თუ მისამართი `https://`-ით არ იწყება (`app.config.js`).
+- `preview` და `production` build-ები დაშიფვრის გარეშე (HTTP) კავშირს ბლოკავს (iOS ლოკალური ქსელის მისამართებს უშვებს), ამიტომ ტელეფონზე შესამოწმებლად HTTPS სერვერი გჭირდება.
+- `EXPO_PUBLIC_` ცვლადები აპში ღიად იწერება: საიდუმლო მნიშვნელობა მათში არ ჩაწერო.
+
+---
+
+## EAS build
+
+კონფიგურაცია `eas.json`-შია:
+
+| პროფილი | დანიშნულება | შედეგი |
+|---|---|---|
+| `development` | შემუშავება (`expo-dev-client`) | შიდა გავრცელება |
+| `preview` | ტესტერებისთვის | შიდა გავრცელება, Android-ზე APK |
+| `production` | მაღაზიებისთვის | store build, ნომერი ავტომატურად იზრდება |
+
+პირველად (საჭიროა Expo ანგარიში):
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init        # ქმნის პროექტს და app.json-ში წერს projectId-ს
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://<api-მისამართი> --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://<api-მისამართი> --environment production --visibility plaintext
+```
+
+Build:
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+npx eas-cli@latest build --profile development --platform android
+npx eas-cli@latest build --profile production --platform all
+```
+
+**ვერსიები:** მომხმარებლისთვის ხილული ვერსია `app.json`-ის `version` ველია და ხელით იცვლება. build ნომრებს (`versionCode`, `buildNumber`) EAS ინახავს (`appVersionSource: remote`).
+
+OTA განახლებები (`expo-updates`) არ არის ჩართული, ამიტომ `runtimeVersion` და `channel` არ გამოიყენება.
+
+> ეს ბრძანებები **ჯერ არ გაშვებულა**: Expo ანგარიში და EAS პროექტი ჯერ არ არსებობს.
+
+გამოქვეყნებამდე შესასრულებელი სია: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ---
 
@@ -196,7 +256,16 @@ npm run lint        # კოდის სტილის შემოწმე�
 - დისტანციური push შეტყობინებები (მხოლოდ ლოკალური შეხსენებები);
 - თავშესაფრის მხარის აყვანის განცხადებებისა და განაცხადების მართვა — ეს ნაწილი ვებ პანელზეა;
 - ადმინისტრატორის ფუნქციები — ადმინ პანელი ვებ აპლიკაციაა;
-- ავტომატური ტესტები;
-- EAS production build და მაღაზიებში გამოქვეყნება.
+- ანგარიშის წაშლის ღილაკი (API-ს ეს შესაძლებლობა აქვს);
+- მაღაზიებში გამოქვეყნებული ვერსია.
 
 ეს ფუნქციები სამომავლო განვითარების ნაწილია.
+
+### რაც გამოქვეყნებას აფერხებს
+
+- არ არის production API-ს HTTPS მისამართი;
+- არ არის Expo/EAS პროექტი და `EXPO_TOKEN`;
+- არ არის Apple Developer და Google Play ანგარიშები;
+- არ არის კონფიდენციალურობის პოლიტიკა და მხარდაჭერის საკონტაქტო;
+- არ არის ანგარიშის წაშლა აპში;
+- აპი რეალურ Android/iOS მოწყობილობაზე სრულად არ არის შემოწმებული.

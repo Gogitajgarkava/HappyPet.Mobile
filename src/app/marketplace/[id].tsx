@@ -10,6 +10,7 @@ import { Notice } from '@/components/form'
 import { Button, DeleteButton } from '@/components/ui'
 import { errorMessage, formatDate } from '@/i18n'
 import { refreshListing } from '@/marketplace/queries'
+import { listingStatus } from '@/marketplace/status'
 
 export default function ListingScreen() {
   const { id, completed } = useLocalSearchParams<{ id: string; completed?: string }>()
@@ -28,6 +29,7 @@ export default function ListingScreen() {
     <DetailPage<MarketplaceListing> path={`/api/v1/marketplace/listings/${id}`}>
       {(item) => {
         const mine = user?.id === item.sellerId
+        const status = listingStatus(item)
         return (
           <>
             {completed && <Notice tone="success" text={t('marketplace.completed')} />}
@@ -42,7 +44,7 @@ export default function ListingScreen() {
             />
             <Details
               rows={[
-                [t('marketplace.statusLabel'), t(`marketplace.status.${item.status}`)],
+                [t('marketplace.statusLabel'), t(`marketplace.status.${status}`)],
                 [t('listing.kind'), [t(`species.${item.species}`), item.breed].filter(Boolean).join(' · ')],
                 [t('pet.gender'), t(`gender.${item.gender}`)],
                 [t('pet.birthDate'), formatDate(item.birthDate)],
@@ -55,8 +57,12 @@ export default function ListingScreen() {
                 [t('listing.description'), item.description],
               ]}
             />
-            <CallButton phone={item.contactPhone} />
-            {mine && item.status === 'Active' && (
+            {status === 'Active' ? (
+              <CallButton phone={item.contactPhone} />
+            ) : (
+              <Notice tone="muted" text={t('marketplace.inactive')} />
+            )}
+            {mine && status === 'Active' && (
               <>
                 <Button
                   title={t('edit')}
@@ -70,6 +76,7 @@ export default function ListingScreen() {
                 <DeleteButton
                   title={t('marketplace.withdraw')}
                   question={t('marketplace.withdrawQuestion')}
+                  confirmTitle={t('marketplace.confirmWithdraw')}
                   busy={withdraw.isPending}
                   onConfirm={() => withdraw.mutate()}
                 />

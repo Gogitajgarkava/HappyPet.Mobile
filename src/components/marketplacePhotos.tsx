@@ -62,19 +62,21 @@ export function MarketplacePhotos({
         <Text style={{ color: theme.muted }}>{t('photos.empty')}</Text>
       ) : (
         <View style={styles.rows}>
-          {photos.map((photo, index) => (
+          {photos.map((photo, index) => {
+            // Every row has the same buttons, so each one says which photo it acts on.
+            const label = t('photos.item', { name: t('marketplace.photoName'), number: index + 1 })
+            return (
             <View key={photo.id} style={[styles.row, { borderColor: theme.line }]}>
               <PetPhoto url={photo.url} style={styles.thumbnail} />
               <View style={styles.info}>
-                <Text style={{ color: theme.muted }}>
-                  {t('photos.item', { name: t('marketplace.photoName'), number: index + 1 })}
-                </Text>
+                <Text style={{ color: theme.muted }}>{label}</Text>
                 {photo.isPrimary ? (
                   <Text style={{ color: theme.brand, fontWeight: '700' }}>{t('photos.main')}</Text>
                 ) : (
                   <Button
                     secondary
                     title={t('photos.setMain')}
+                    accessibilityLabel={`${t('photos.setMain')}: ${label}`}
                     busy={makePrimary.isPending && makePrimary.variables === photo.id}
                     disabled={busy}
                     onPress={() => makePrimary.mutate(photo.id)}
@@ -82,6 +84,7 @@ export function MarketplacePhotos({
                 )}
                 <DeleteButton
                   title={t('photos.delete')}
+                  accessibilityLabel={`${t('photos.delete')}: ${label}`}
                   question={t('photos.deleteQuestion')}
                   busy={remove.isPending && remove.variables === photo.id}
                   onConfirm={() => remove.mutate(photo.id)}
@@ -94,7 +97,8 @@ export function MarketplacePhotos({
                 )}
               </View>
             </View>
-          ))}
+            )
+          })}
         </View>
       )}
       {full && <Notice tone="muted" text={t('photos.limit', { max: MAX_PHOTOS })} />}

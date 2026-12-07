@@ -5,6 +5,7 @@ import { apiPost } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import { Field, FormScreen, LinkButton, Notice } from '@/components/form'
 import { Button } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 
 export default function ResetPasswordScreen() {
@@ -16,6 +17,7 @@ export default function ResetPasswordScreen() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
+  const once = useSubmitOnce()
   const [notice, setNotice] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null)
 
   async function submit() {
@@ -87,10 +89,10 @@ export default function ResetPasswordScreen() {
         onChangeText={setConfirm}
         secureTextEntry
         autoComplete="new-password"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => once(submit)}
       />
       {notice && <Notice {...notice} />}
-      <Button title={t('password.reset')} onPress={submit} busy={busy} />
+      <Button title={t('password.reset')} onPress={() => once(submit)} busy={busy} />
       <LinkButton
         title={t('password.resend')}
         onPress={() =>

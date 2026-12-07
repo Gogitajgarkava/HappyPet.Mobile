@@ -7,6 +7,7 @@ import type { UpdateUserRequest, User } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { Field, FormScreen, Notice } from '@/components/form'
 import { Button, ErrorState } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 import { serverFieldErrors } from '@/pets/errors'
 import {
@@ -21,6 +22,7 @@ const FIELDS: (keyof ProfileFormValues)[] = ['firstName', 'lastName', 'phoneNumb
 export default function EditProfileScreen() {
   const { t } = useTranslation()
   const { user, refreshUser } = useAuth()
+  const once = useSubmitOnce()
   const [form, setForm] = useState<ProfileFormValues>(() =>
     user ? profileFormValues(user) : { firstName: '', lastName: '', phoneNumber: '', address: '' },
   )
@@ -28,7 +30,7 @@ export default function EditProfileScreen() {
   const save = useMutation({
     mutationFn: (request: UpdateUserRequest) => apiPut<User>(`/api/v1/user/${user!.id}`, request),
     onSuccess: async () => {
-      await refreshUser()
+      await refreshUser().catch(() => null)
       router.back()
     },
   })
@@ -45,7 +47,7 @@ export default function EditProfileScreen() {
     const found = validateProfile(form)
     setInvalid(found)
     save.reset()
-    if (Object.keys(found).length === 0) save.mutate(toUpdateUserRequest(form))
+    if (Object.keys(found).length === 0) once(() => save.mutateAsync(toUpdateUserRequest(form)))
   }
 
   return (

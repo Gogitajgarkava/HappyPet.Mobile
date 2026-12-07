@@ -6,6 +6,7 @@ import { apiCreate, apiGet } from '@/api/client'
 import type { CompleteMarketplaceListingResponse, MarketplaceListing } from '@/api/types'
 import { Field, FormScreen, Notice } from '@/components/form'
 import { Button, ErrorState, Loading } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 import {
   emptyCompleteListing,
@@ -14,6 +15,7 @@ import {
   type CompleteListingFormValues,
 } from '@/marketplace/complete'
 import { refreshListing } from '@/marketplace/queries'
+import { listingStatus } from '@/marketplace/status'
 import { serverFieldErrors } from '@/pets/errors'
 
 const FIELDS = Object.keys(emptyCompleteListing()) as (keyof CompleteListingFormValues)[]
@@ -22,6 +24,7 @@ export default function CompleteListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const once = useSubmitOnce()
   const [form, setForm] = useState(emptyCompleteListing)
   const [invalid, setInvalid] = useState<ReturnType<typeof validateCompleteListing>>({})
   const listing = useQuery({
@@ -53,10 +56,10 @@ export default function CompleteListingScreen() {
     const found = validateCompleteListing(form)
     setInvalid(found)
     complete.reset()
-    if (Object.keys(found).length === 0) complete.mutate(form)
+    if (Object.keys(found).length === 0) once(() => complete.mutateAsync(form))
   }
 
-  if (listing.data.status !== 'Active') {
+  if (listingStatus(listing.data) !== 'Active') {
     return (
       <FormScreen title={t('marketplace.completeTitle')} subtitle={t('marketplace.completeSubtitle')}>
         <Notice tone="danger" text={t('marketplace.notActive')} />

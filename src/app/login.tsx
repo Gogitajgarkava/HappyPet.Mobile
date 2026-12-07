@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import { Field, FormScreen, LinkButton, Notice } from '@/components/form'
 import { Button } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 
 export default function LoginScreen() {
@@ -14,6 +15,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState(params.email ?? '')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const once = useSubmitOnce()
   const [failure, setFailure] = useState<{ cause: unknown } | 'required' | null>(null)
 
   async function submit() {
@@ -53,7 +55,7 @@ export default function LoginScreen() {
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="password"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => once(submit)}
       />
       {failure && (
         <Notice tone="danger" text={failure === 'required' ? t('login.required') : errorMessage(failure.cause)} />
@@ -64,7 +66,7 @@ export default function LoginScreen() {
           onPress={() => router.push({ pathname: '/verify-email', params: { email: email.trim() } })}
         />
       )}
-      <Button title={t('login.submit')} onPress={submit} busy={busy} />
+      <Button title={t('login.submit')} onPress={() => once(submit)} busy={busy} />
       <LinkButton
         title={t('password.forgot')}
         onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
