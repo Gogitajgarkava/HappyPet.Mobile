@@ -7,9 +7,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "ge.happypet.mobile",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
+      "package": "ge.happypet.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -28,7 +33,27 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-localization"
-    ]
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "HappyPet uses the camera to scan pet QR codes and to take photos of your pet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "HappyPet uses the camera to scan pet QR codes and to take photos of your pet.",
+          "photosPermission": "HappyPet needs access to your photos so you can choose a picture of your pet.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "locales": {
+      "ka": "./languages/ka.json",
+      "en": "./languages/en.json"
+    }
   }
 }

@@ -28,7 +28,7 @@ export function setLanguage(next: 'ka' | 'en') {
   void storage.set(LANGUAGE_KEY, next)
 }
 
-/** `rejected` explains BUSINESS_RULE_VIOLATION, which the API uses for several cases. */
+/** `rejected` is the screen's own wording for the unspecific BUSINESS_RULE_VIOLATION. */
 export function errorMessage(error: unknown, rejected?: string) {
   if (error instanceof ApiError) {
     // Field messages come from the API in Georgian, as on the web.
@@ -38,7 +38,9 @@ export function errorMessage(error: unknown, rejected?: string) {
   }
   const code = error instanceof ApiError ? error.code : 'unknown'
   const key = `errors.${code}`
-  return i18n.t(i18n.exists(key) ? key : 'errors.unknown', { url: API_BASE_URL })
+  if (i18n.exists(key)) return i18n.t(key, { url: API_BASE_URL })
+  // The API explains specific codes itself, in the language we asked for.
+  return (error instanceof ApiError && error.serverMessage) || i18n.t('errors.unknown')
 }
 
 /** Built by hand: not every JavaScript engine ships Georgian date formats. */

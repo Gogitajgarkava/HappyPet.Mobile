@@ -65,12 +65,16 @@ function Screens() {
       <Stack.Screen name="marketplace/[id]" options={{ title: t('tabs.marketplace') }} />
       <Stack.Screen name="shelters/[id]" options={{ title: t('shelter.title') }} />
       <Stack.Screen name="p/[token]" options={{ title: t('pet.title') }} />
+      <Stack.Screen name="scan" options={{ title: t('scan.title') }} />
       <Stack.Screen
         name="settings"
         options={{ title: t('settings.title'), presentation: 'modal', headerRight: undefined }}
       />
       <Stack.Protected guard={signedIn} redirectTo="/my-pets">
         <Stack.Screen name="pets/[id]" options={{ title: t('pet.title') }} />
+        <Stack.Screen name="pets/new" options={{ title: t('petForm.addTitle') }} />
+        <Stack.Screen name="pets/edit/[id]" options={{ title: t('petForm.editTitle') }} />
+        <Stack.Screen name="pets/vaccination/[petId]" options={{ title: t('vaccination.title') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/my-pets">
         <Stack.Screen name="login" options={{ title: t('appName') }} />

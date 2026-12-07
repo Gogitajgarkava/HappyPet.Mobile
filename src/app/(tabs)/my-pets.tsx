@@ -31,6 +31,9 @@ export default function MyPetsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Intro title={t('intro.myPets.title')} text={t('intro.myPets.text')} />
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <Button title={t('petForm.add')} onPress={() => router.push('/pets/new')} />
+      </View>
       <PagedList<Pet>
       queryKey={['pets', user.id]}
       path={`/api/v1/pet/owner/${user.id}`}

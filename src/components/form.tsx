@@ -51,7 +51,7 @@ export function Field({
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={theme.muted}
-          style={[styles.input, { color: theme.fg }]}
+          style={[styles.input, input.multiline && styles.multiline, { color: theme.fg }]}
           secureTextEntry={secureTextEntry && !revealed}
           {...input}
         />
@@ -71,10 +71,13 @@ export function Field({
   )
 }
 
-export function Notice({ tone, text }: { tone: 'danger' | 'success'; text: string }) {
+export function Notice({ tone, text }: { tone: 'danger' | 'success' | 'muted'; text: string }) {
   const theme = useTheme()
   return (
-    <Text accessibilityRole="alert" style={{ color: tone === 'danger' ? theme.danger : theme.brand }}>
+    <Text
+      accessibilityRole={tone === 'muted' ? undefined : 'alert'}
+      style={{ color: tone === 'danger' ? theme.danger : tone === 'muted' ? theme.muted : theme.brand }}
+    >
       {text}
     </Text>
   )
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
   field: { gap: 4 },
   box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14 },
   input: { flex: 1, minHeight: 48, paddingHorizontal: 14, fontSize: 16 },
+  multiline: { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' },
   eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 })

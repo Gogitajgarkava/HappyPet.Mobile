@@ -2,6 +2,7 @@
 export type PetSpecies = 'Dog' | 'Cat' | 'Other'
 export type PetGender = 'Male' | 'Female' | 'Neutered' | 'Spayed'
 export type PetSize = 'Small' | 'Medium' | 'Large'
+export type VaccinationType = 'Prophylactic' | 'Mandatory'
 
 export interface Session {
   accessToken: string
@@ -25,6 +26,7 @@ export interface PagedResult<T> {
 
 export interface Pet {
   id: number
+  ownerId: number
   name: string
   species: PetSpecies
   breed: string | null
@@ -35,14 +37,37 @@ export interface Pet {
   distinguishingMarks: string | null
   size: PetSize | null
   isSterilized: boolean
+  sterilizedAt: string | null
   isLost: boolean
   isDeceased: boolean
-  photos: Photo[]
+  photos: PetPhotoItem[]
 }
 
 export interface Photo {
   url: string
   isPrimary: boolean
+}
+
+/** A photo of the user's own pet. */
+export interface PetPhotoItem extends Photo {
+  id: number
+}
+
+/** Body of POST pet/add-pet and PUT pet/{id}. PUT replaces every field. */
+export interface PetRequest {
+  name: string
+  species: PetSpecies
+  breed: string | null
+  /** Empty is accepted when creating, but not when updating. */
+  microchipNumber: string
+  birthDate: string | null
+  gender: PetGender
+  color: string | null
+  distinguishingMarks: string | null
+  size: PetSize | null
+  isSterilized: boolean
+  sterilizedAt: string | null
+  isLost: boolean
 }
 
 interface Animal {
@@ -115,7 +140,22 @@ export interface Vaccination {
   id: number
   vaccineName: string
   disease: string | null
+  manufacturer: string | null
+  manufacturerCountry: string | null
+  immunityYears: number | null
+  vaccinationType: VaccinationType | null
+  isNextDueOverridden: boolean
+  batchNumber: string | null
+  certificateNumber: string | null
   vaccinatedAt: string
   nextDueAt: string | null
   isOverdue: boolean
+  veterinarianName: string | null
+  clinicName: string | null
+  notes: string | null
+}
+
+/** Body of POST and PUT pet/{id}/vaccinations. PUT replaces every field. */
+export type VaccinationRequest = Omit<Vaccination, 'id' | 'isNextDueOverridden' | 'isOverdue'> & {
+  overrideNextDueDate: boolean
 }

@@ -14,17 +14,20 @@ function Chip<T extends string>({
   selected,
   onPress,
   grow,
+  accessibilityLabel,
 }: {
   option: Option<T>
   selected: boolean
   onPress: () => void
   grow?: boolean
+  accessibilityLabel?: string
 }) {
   const theme = useTheme()
   const color = selected ? theme.onBrandSubtle : theme.muted
   return (
     <Pressable
       accessibilityRole="radio"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
       style={[
@@ -63,6 +66,40 @@ export function Segmented<T extends string>({
           grow
         />
       ))}
+    </View>
+  )
+}
+
+/** A labelled choice in a form. Options wrap, so long words still fit. */
+export function ChoiceField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  error,
+}: {
+  label: string
+  value: T
+  options: Option<T>[]
+  onChange: (value: T) => void
+  error?: string
+}) {
+  const theme = useTheme()
+  return (
+    <View style={styles.choice}>
+      <Text style={{ color: theme.muted }}>{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.wrap}>
+        {options.map((option) => (
+          <Chip
+            key={option.value}
+            option={option}
+            selected={option.value === value}
+            onPress={() => onChange(option.value)}
+            accessibilityLabel={`${label}: ${option.label}`}
+          />
+        ))}
+      </View>
+      {error ? <Text style={{ color: theme.danger }}>{error}</Text> : null}
     </View>
   )
 }
@@ -124,6 +161,8 @@ export function SearchBar({ value, onChange }: { value: string; onChange: (value
 
 const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', gap: 8 },
+  choice: { gap: 4 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   scroll: { flexGrow: 0 },
   row: { paddingHorizontal: 16, gap: 8 },
   chip: {

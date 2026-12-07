@@ -26,22 +26,32 @@ export function Button({
   onPress,
   busy,
   secondary,
+  danger,
+  disabled,
+  accessibilityLabel = title,
 }: {
   title: string
   onPress: () => void
   busy?: boolean
   secondary?: boolean
+  danger?: boolean
+  disabled?: boolean
+  accessibilityLabel?: string
 }) {
   const theme = useTheme()
-  const color = secondary ? theme.onBrandSubtle : theme.onBrand
+  const color = danger ? theme.danger : secondary ? theme.onBrandSubtle : theme.onBrand
+  const background = danger ? theme.surface : secondary ? theme.brandSubtle : theme.brand
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={busy}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ busy: !!busy, disabled: !!(busy || disabled) }}
+      disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: secondary ? theme.brandSubtle : theme.brand, opacity: pressed || busy ? 0.7 : 1 },
+        { backgroundColor: background, opacity: disabled ? 0.5 : pressed || busy ? 0.7 : 1 },
+        danger && { borderWidth: 1, borderColor: theme.danger },
       ]}
     >
       {busy ? <ActivityIndicator color={color} /> : <Text style={[styles.buttonText, { color }]}>{title}</Text>}
@@ -119,6 +129,37 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   )
 }
 
+/** Asks once, on the page itself, before something is removed for good. */
+export function DeleteButton({
+  title,
+  question,
+  accessibilityLabel,
+  busy,
+  onConfirm,
+}: {
+  title: string
+  question: string
+  accessibilityLabel?: string
+  busy?: boolean
+  onConfirm: () => void
+}) {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const [asking, setAsking] = useState(false)
+  if (!asking) {
+    return <Button danger title={title} accessibilityLabel={accessibilityLabel} onPress={() => setAsking(true)} />
+  }
+  return (
+    <View style={styles.confirm}>
+      <Text accessibilityRole="alert" style={[styles.message, { color: theme.fg }]}>
+        {question}
+      </Text>
+      <Button secondary title={t('cancel')} disabled={busy} onPress={() => setAsking(false)} />
+      <Button danger title={t('confirmDelete')} busy={busy} onPress={onConfirm} />
+    </View>
+  )
+}
+
 /** Shows a paw when there is no photo or it cannot be loaded. */
 export function PetPhoto({ url, style }: { url?: string; style: ImageStyle & ViewStyle }) {
   const theme = useTheme()
@@ -140,6 +181,7 @@ export const styles = StyleSheet.create({
   intro: { paddingHorizontal: 16, paddingTop: 16, gap: 4 },
   introTitle: { fontSize: 26, fontWeight: '800' },
   buttonText: { fontSize: 16, fontWeight: '700' },
+  confirm: { gap: 8 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderRadius: 20, padding: 14 },

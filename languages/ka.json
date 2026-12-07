@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "HappyPet-ს კამერა სჭირდება QR კოდის დასასკანერებლად და ცხოველის ფოტოს გადასაღებად.",
+    "NSPhotoLibraryUsageDescription": "HappyPet-ს ფოტოებზე წვდომა სჭირდება, რომ ცხოველის სურათი აირჩიო."
+  }
+}

@@ -4,6 +4,8 @@ import type { Session } from './types'
 
 const REFRESH_KEY = 'happypet.refresh'
 const TIMEOUT_MS = 15_000
+// A photo over a slow mobile connection needs much longer than a JSON call.
+const UPLOAD_TIMEOUT_MS = 90_000
 
 function resolveBaseUrl() {
   const configured = process.env.EXPO_PUBLIC_API_URL
@@ -20,6 +22,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly fieldErrors?: Record<string, string[]>,
+    readonly serverMessage?: string,
   ) {
     super(code)
     this.name = 'ApiError'
@@ -40,9 +43,9 @@ export function setSessionExpiredHandler(handler: (() => void) | null) {
   onSessionExpired = handler
 }
 
-async function send(path: string, init: RequestInit) {
+async function send(path: string, init: RequestInit, timeout = TIMEOUT_MS) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeout)
   try {
     return await fetch(`${API_BASE_URL}${path}`, {
       ...init,
@@ -50,7 +53,8 @@ async function send(path: string, init: RequestInit) {
       headers: {
         'X-Client': 'mobile',
         'Accept-Language': language,
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        // Multipart bodies are left alone: fetch writes the type with its boundary.
+        ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
     })
@@ -63,9 +67,14 @@ async function send(path: string, init: RequestInit) {
 
 async function toError(response: Response) {
   const body = (await response.json().catch(() => null)) as
-    | { code?: string; errors?: Record<string, string[]> | null }
+    | { code?: string; message?: string; errors?: Record<string, string[]> | null }
     | null
-  return new ApiError(response.status, body?.code ?? `HTTP_${response.status}`, body?.errors ?? undefined)
+  return new ApiError(
+    response.status,
+    body?.code ?? `HTTP_${response.status}`,
+    body?.errors ?? undefined,
+    body?.message,
+  )
 }
 
 async function store(session: Session) {
@@ -135,12 +144,25 @@ export async function apiPost(path: string, body: object) {
   if (!response.ok) throw await toError(response)
 }
 
-export async function apiGet<T>(path: string, retry = true): Promise<T> {
-  const response = await send(path, {})
+/** A signed-in call: an expired access token is refreshed and the call repeated once. */
+async function request<T>(path: string, init: RequestInit, timeout?: number, retry = true): Promise<T> {
+  const response = await send(path, init, timeout)
   if (response.status === 401 && retry) {
-    if (await refreshSession()) return apiGet<T>(path, false)
+    if (await refreshSession()) return request<T>(path, init, timeout, false)
     onSessionExpired?.()
   }
   if (!response.ok) throw await toError(response)
-  return (await response.json()) as T
+  // Deletes answer 204 with no body.
+  return (response.status === 204 ? undefined : await response.json()) as T
 }
+
+const json = (method: string, body: object): RequestInit => ({ method, body: JSON.stringify(body) })
+
+export const apiGet = <T>(path: string) => request<T>(path, {})
+/** Like apiPost, but for a signed-in user, and it returns what was created. */
+export const apiCreate = <T>(path: string, body: object) => request<T>(path, json('POST', body))
+export const apiPut = <T>(path: string, body: object) => request<T>(path, json('PUT', body))
+export const apiPatch = <T>(path: string, body: object) => request<T>(path, json('PATCH', body))
+export const apiDelete = (path: string) => request<void>(path, { method: 'DELETE' })
+export const apiUpload = <T>(path: string, form: FormData) =>
+  request<T>(path, { method: 'POST', body: form }, UPLOAD_TIMEOUT_MS)

@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { apiGet } from '@/api/client'
-import type { Pet, Vaccination } from '@/api/types'
-import { ErrorState, Loading, PetPhoto, styles as ui, useTheme } from '@/components/ui'
+import { apiDelete, apiGet } from '@/api/client'
+import type { Pet } from '@/api/types'
+import { Notice } from '@/components/form'
+import { PetPhotos } from '@/components/photos'
+import { Button, DeleteButton, ErrorState, Loading, PetPhoto, styles as ui, useTheme } from '@/components/ui'
+import { Vaccinations } from '@/components/vaccinations'
 import { errorMessage, formatDate } from '@/i18n'
 
 export default function PetScreen() {
@@ -15,9 +18,16 @@ export default function PetScreen() {
   const insets = useSafeAreaInsets()
 
   const pet = useQuery({ queryKey: ['pet', id], queryFn: () => apiGet<Pet>(`/api/v1/pet/${id}`) })
-  const vaccinations = useQuery({
-    queryKey: ['pet', id, 'vaccinations'],
-    queryFn: () => apiGet<Vaccination[]>(`/api/v1/pet/${id}/vaccinations`),
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: () => apiDelete(`/api/v1/pet/${id}`),
+    onSuccess: () => {
+      router.dismissTo('/my-pets')
+      // Dropped, not refetched: the pet is gone.
+      queryClient.removeQueries({ queryKey: ['pet', id] })
+      void queryClient.invalidateQueries({ queryKey: ['pets'] })
+      void queryClient.invalidateQueries({ queryKey: ['public'] })
+    },
   })
 
   if (pet.isPending) return <Loading />
@@ -57,23 +67,22 @@ export default function PetScreen() {
         ))}
       </View>
 
-      <Text style={[styles.section, { color: theme.fg }]}>{t('pet.vaccinations')}</Text>
-      {vaccinations.isPending && <Text style={{ color: theme.muted }}>{t('loading')}</Text>}
-      {vaccinations.isError && <Text style={{ color: theme.danger }}>{errorMessage(vaccinations.error)}</Text>}
-      {vaccinations.data?.length === 0 && <Text style={{ color: theme.muted }}>{t('pet.noVaccinations')}</Text>}
-      {vaccinations.data?.map((item) => (
-        <View key={item.id} style={card}>
-          <Text style={[styles.value, { color: theme.fg }]}>{item.vaccineName}</Text>
-          {item.disease && <Text style={{ color: theme.muted }}>{item.disease}</Text>}
-          <Text style={{ color: theme.muted }}>{t('pet.done', { date: formatDate(item.vaccinatedAt) })}</Text>
-          {item.nextDueAt && (
-            <Text style={{ color: item.isOverdue ? theme.danger : theme.muted }}>
-              {t('pet.next', { date: formatDate(item.nextDueAt) })}
-              {item.isOverdue ? ` · ${t('pet.overdue')}` : ''}
-            </Text>
-          )}
-        </View>
-      ))}
+      <Button
+        secondary
+        title={t('petForm.editTitle')}
+        onPress={() => router.push({ pathname: '/pets/edit/[id]', params: { id } })}
+      />
+
+      <PetPhotos petId={id} name={data.name} photos={data.photos} />
+      <Vaccinations petId={id} canAdd={!data.isDeceased} />
+
+      <DeleteButton
+        title={t('petForm.delete')}
+        question={t('petForm.deleteQuestion', { name: data.name })}
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
+      {remove.isError && <Notice tone="danger" text={errorMessage(remove.error)} />}
     </ScrollView>
   )
 }
@@ -85,5 +94,4 @@ const styles = StyleSheet.create({
   card: { gap: 10 },
   label: { fontSize: 12 },
   value: { fontSize: 16, fontWeight: '600' },
-  section: { fontSize: 18, fontWeight: '700', marginTop: 8 },
 })

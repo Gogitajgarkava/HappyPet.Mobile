@@ -37,6 +37,13 @@ export default function HomeScreen() {
         </View>
       )}
 
+      <Button
+        secondary={!user}
+        title={t('scan.open')}
+        accessibilityLabel={`${t('scan.open')}. ${t('scan.hint')}`}
+        onPress={() => router.push('/scan')}
+      />
+
       <Text accessibilityRole="header" style={[styles.section, { color: theme.fg }]}>
         {t('home.sectionsTitle')}
       </Text>
