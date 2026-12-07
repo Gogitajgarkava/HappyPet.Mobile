@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
 import { Loading, SettingsButton } from '@/components/ui'
 import '@/i18n'
+import { NotificationsProvider } from '@/notifications/NotificationsContext'
 import { AppThemeProvider, useAppTheme } from '@/theme'
 
 export const unstable_settings = { anchor: '(tabs)' }
@@ -18,7 +19,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>
         <AuthProvider>
-          <Navigation />
+          <NotificationsProvider>
+            <Navigation />
+          </NotificationsProvider>
         </AuthProvider>
       </AppThemeProvider>
     </QueryClientProvider>
@@ -75,6 +78,8 @@ function Screens() {
         <Stack.Screen name="pets/new" options={{ title: t('petForm.addTitle') }} />
         <Stack.Screen name="pets/edit/[id]" options={{ title: t('petForm.editTitle') }} />
         <Stack.Screen name="pets/vaccination/[petId]" options={{ title: t('vaccination.title') }} />
+        <Stack.Screen name="pets/lost/[id]" options={{ title: t('lostPet.title') }} />
+        <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/my-pets">
         <Stack.Screen name="login" options={{ title: t('appName') }} />

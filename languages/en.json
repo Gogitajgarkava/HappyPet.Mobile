@@ -1,6 +1,7 @@
 {
   "ios": {
     "NSCameraUsageDescription": "HappyPet uses the camera to scan pet QR codes and to take photos of your pet.",
-    "NSPhotoLibraryUsageDescription": "HappyPet needs access to your photos so you can choose a picture of your pet."
+    "NSPhotoLibraryUsageDescription": "HappyPet needs access to your photos so you can choose a picture of your pet.",
+    "NSLocationWhenInUseUsageDescription": "HappyPet uses your location, only while you use the app, to record where a lost pet was last seen."
   }
 }

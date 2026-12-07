@@ -35,6 +35,24 @@
       "expo-secure-store",
       "expo-localization",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HappyPet uses your location, only while you use the app, to record where a lost pet was last seen.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0e6a45",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "HappyPet uses the camera to scan pet QR codes and to take photos of your pet.",

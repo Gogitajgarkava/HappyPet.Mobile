@@ -31,8 +31,9 @@ export default function MyPetsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Intro title={t('intro.myPets.title')} text={t('intro.myPets.text')} />
-      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
         <Button title={t('petForm.add')} onPress={() => router.push('/pets/new')} />
+        <Button secondary title={t('reminders.title')} onPress={() => router.push('/reminders')} />
       </View>
       <PagedList<Pet>
       queryKey={['pets', user.id]}

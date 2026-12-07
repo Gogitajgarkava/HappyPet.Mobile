@@ -40,6 +40,9 @@ export interface Pet {
   sterilizedAt: string | null
   isLost: boolean
   isDeceased: boolean
+  lastSeenAt: string | null
+  lastSeenAddress: string | null
+  contactPhone: string | null
   photos: PetPhotoItem[]
 }
 
@@ -138,6 +141,8 @@ export interface Shelter {
 
 export interface Vaccination {
   id: number
+  petId: number
+  petName: string
   vaccineName: string
   disease: string | null
   manufacturer: string | null
@@ -156,6 +161,35 @@ export interface Vaccination {
 }
 
 /** Body of POST and PUT pet/{id}/vaccinations. PUT replaces every field. */
-export type VaccinationRequest = Omit<Vaccination, 'id' | 'isNextDueOverridden' | 'isOverdue'> & {
+export type VaccinationRequest = Omit<
+  Vaccination,
+  'id' | 'petId' | 'petName' | 'isNextDueOverridden' | 'isOverdue'
+> & {
   overrideNextDueDate: boolean
+}
+
+/** A reminder the server has sent (or tried to send) by email. */
+export interface Reminder {
+  id: number
+  petId: number
+  petName: string
+  vaccineName: string
+  dueAt: string
+  status: 'Pending' | 'Sent' | 'Failed' | 'Skipped'
+}
+
+/** Body of POST pet/{id}/lost. */
+export interface ReportLostRequest {
+  lastSeenAt: string
+  latitude: number
+  longitude: number
+  lastSeenAddress: string | null
+  contactPhone: string | null
+}
+
+export interface PublicProfile {
+  petId: number
+  isEnabled: boolean
+  token: string | null
+  publicProfileUrl: string | null
 }

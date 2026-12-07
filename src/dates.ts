@@ -21,3 +21,17 @@ export function toApiDate(input: string, stored?: string | null) {
   if (stored && dateInput(stored) === input) return stored
   return parseDate(input)?.toISOString() ?? null
 }
+
+const two = (value: number) => String(value).padStart(2, '0')
+
+/** "DD.MM.YYYY HH:MM" on the phone's clock. */
+export const localDateTime = (value: Date) =>
+  `${two(value.getDate())}.${two(value.getMonth() + 1)}.${value.getFullYear()} ${two(value.getHours())}:${two(value.getMinutes())}`
+
+/** A date and HH:MM typed on the phone's clock, or null if either is not real. */
+export function parseLocalDateTime(date: string, time: string) {
+  const day = parseDate(date)
+  const match = time.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/)
+  if (!day || !match) return null
+  return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), Number(match[1]), Number(match[2]))
+}

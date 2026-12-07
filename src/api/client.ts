@@ -145,15 +145,28 @@ export async function apiPost(path: string, body: object) {
 }
 
 /** A signed-in call: an expired access token is refreshed and the call repeated once. */
-async function request<T>(path: string, init: RequestInit, timeout?: number, retry = true): Promise<T> {
+async function authorized(path: string, init: RequestInit, timeout?: number, retry = true): Promise<Response> {
   const response = await send(path, init, timeout)
   if (response.status === 401 && retry) {
-    if (await refreshSession()) return request<T>(path, init, timeout, false)
+    if (await refreshSession()) return authorized(path, init, timeout, false)
     onSessionExpired?.()
   }
   if (!response.ok) throw await toError(response)
+  return response
+}
+
+async function request<T>(path: string, init: RequestInit, timeout?: number): Promise<T> {
+  const response = await authorized(path, init, timeout)
   // Deletes answer 204 with no body.
   return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** A PNG that needs a signed-in request, as a data URI an <Image> can show. */
+export async function apiGetImage(path: string) {
+  const bytes = new Uint8Array(await (await authorized(path, {})).arrayBuffer())
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return `data:image/png;base64,${btoa(binary)}`
 }
 
 const json = (method: string, body: object): RequestInit => ({ method, body: JSON.stringify(body) })

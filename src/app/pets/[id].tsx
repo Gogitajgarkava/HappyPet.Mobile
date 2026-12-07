@@ -6,7 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiDelete, apiGet } from '@/api/client'
 import type { Pet } from '@/api/types'
 import { Notice } from '@/components/form'
+import { LostStatus } from '@/components/lostStatus'
 import { PetPhotos } from '@/components/photos'
+import { PublicProfileSection } from '@/components/publicProfile'
+import { ReminderHistory } from '@/components/reminders'
 import { Button, DeleteButton, ErrorState, Loading, PetPhoto, styles as ui, useTheme } from '@/components/ui'
 import { Vaccinations } from '@/components/vaccinations'
 import { errorMessage, formatDate } from '@/i18n'
@@ -26,6 +29,7 @@ export default function PetScreen() {
       // Dropped, not refetched: the pet is gone.
       queryClient.removeQueries({ queryKey: ['pet', id] })
       void queryClient.invalidateQueries({ queryKey: ['pets'] })
+      void queryClient.invalidateQueries({ queryKey: ['reminders'] })
       void queryClient.invalidateQueries({ queryKey: ['public'] })
     },
   })
@@ -52,11 +56,9 @@ export default function PetScreen() {
       <Text style={{ color: theme.muted }}>
         {[t(`species.${data.species}`), data.breed].filter(Boolean).join(' · ')}
       </Text>
-      {(data.isLost || data.isDeceased) && (
-        <Text style={{ color: theme.warning, fontWeight: '700' }}>
-          {data.isDeceased ? t('pets.deceased') : t('pets.lost')}
-        </Text>
-      )}
+      {data.isDeceased && <Text style={{ color: theme.warning, fontWeight: '700' }}>{t('pets.deceased')}</Text>}
+
+      <LostStatus pet={data} />
 
       <View style={card}>
         {rows.map(([label, value]) => (
@@ -75,6 +77,8 @@ export default function PetScreen() {
 
       <PetPhotos petId={id} name={data.name} photos={data.photos} />
       <Vaccinations petId={id} canAdd={!data.isDeceased} />
+      <ReminderHistory petId={id} />
+      <PublicProfileSection petId={id} name={data.name} />
 
       <DeleteButton
         title={t('petForm.delete')}
