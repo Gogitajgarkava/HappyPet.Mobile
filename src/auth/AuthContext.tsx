@@ -11,6 +11,7 @@ interface AuthValue {
   error: unknown
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  refreshUser: () => Promise<User | null>
   retry: () => void
 }
 
@@ -31,6 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
     setStatus('signedOut')
   }, [queryClient])
+
+  const email = user?.email
+  const refreshUser = useCallback(async () => {
+    if (!email) return null
+    const next = await loadUser(email)
+    setUser(next)
+    return next
+  }, [email])
 
   // State is only set once the server has answered, never during the effect itself.
   const restore = useCallback(
@@ -69,12 +78,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.logout()
         signedOut()
       },
+      refreshUser,
       retry: () => {
         setStatus('loading')
         void restore()
       },
     }),
-    [status, user, error, restore, signedOut],
+    [status, user, error, restore, signedOut, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

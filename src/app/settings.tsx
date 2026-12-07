@@ -49,6 +49,17 @@ export default function SettingsScreen() {
             {user.firstName} {user.lastName}
           </Text>
           <Text style={{ color: theme.muted }}>{user.email}</Text>
+          <Text style={{ color: theme.muted }}>{t(`role.${user.role}`)}</Text>
+          <Button secondary title={t('profile.edit')} onPress={() => router.push('/profile/edit')} />
+          <Button secondary title={t('marketplace.my')} onPress={() => router.push('/marketplace/my')} />
+          <Button secondary title={t('adoption.my')} onPress={() => router.push('/adoptions/my-applications')} />
+          <Button
+            secondary
+            title={t('password.change')}
+            onPress={() =>
+              router.push({ pathname: '/forgot-password', params: { email: user.email, change: '1' } })
+            }
+          />
           <Button
             secondary
             busy={busy}

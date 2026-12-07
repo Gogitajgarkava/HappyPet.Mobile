@@ -2,16 +2,23 @@ import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import type { AdoptionListing } from '@/api/types'
+import { useAuth } from '@/auth/AuthContext'
 import { PagedList, PhotoCard, primaryPhoto } from '@/components/browse'
 import { FilterBar, useListingFilters } from '@/components/filters'
-import { Intro } from '@/components/ui'
+import { Button, Intro } from '@/components/ui'
 
 export default function AdoptionsScreen() {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const filters = useListingFilters()
   return (
     <View style={{ flex: 1 }}>
       <Intro title={t('intro.adoptions.title')} text={t('intro.adoptions.text')} />
+      {user && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <Button secondary title={t('adoption.my')} onPress={() => router.push('/adoptions/my-applications')} />
+        </View>
+      )}
       <FilterBar filters={filters} />
       <PagedList<AdoptionListing>
         queryKey={['public', 'adoptions']}

@@ -1,48 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { File as LocalFile } from 'expo-file-system'
-import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ApiError, apiUpload } from '@/api/client'
 import type { PetPhotoItem } from '@/api/types'
 import { errorMessage } from '@/i18n'
+import { MAX_PHOTOS, pickPhoto } from '@/media/photo'
 import { refreshPet } from '@/pets/queries'
 import { Notice } from './form'
 import { Button, PetPhoto, useTheme } from './ui'
 
-// The API's limits.
-const MAX_PHOTOS = 10
-const MAX_BYTES = 5 * 1024 * 1024
-
 type Source = 'camera' | 'library'
 
-const OPTIONS: ImagePicker.ImagePickerOptions = {
-  mediaTypes: ['images'],
-  // Below 1 the picker re-encodes, which keeps camera photos under the size limit.
-  quality: 0.7,
-  // The API takes JPEG, PNG and WebP, so iPhone HEIC photos must be converted.
-  preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-}
-
-/** Resolves to false when the user backs out or has not allowed the camera. */
 async function pickAndUpload(petId: string, source: Source, onDenied: () => void) {
-  if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-    onDenied()
-    return false
-  }
-  const result = await (source === 'camera'
-    ? ImagePicker.launchCameraAsync(OPTIONS)
-    : ImagePicker.launchImageLibraryAsync(OPTIONS))
-  if (result.canceled) return false
-
-  const asset = result.assets[0]
-  // Expo's fetch sends files as Blobs: the browser's own, or one read from disk on a phone.
-  const file = Platform.OS === 'web' ? asset.file! : new LocalFile(asset.uri)
-  if (file.size > MAX_BYTES) throw new ApiError(400, 'IMAGE_TOO_LARGE')
-
-  const form = new FormData()
-  form.append('file', file as Blob)
+  const form = await pickPhoto(source, onDenied)
+  if (!form) return false
   await apiUpload(`/api/v1/pet/${petId}/photos`, form)
   return true
 }

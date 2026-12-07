@@ -3,6 +3,10 @@ export type PetSpecies = 'Dog' | 'Cat' | 'Other'
 export type PetGender = 'Male' | 'Female' | 'Neutered' | 'Spayed'
 export type PetSize = 'Small' | 'Medium' | 'Large'
 export type VaccinationType = 'Prophylactic' | 'Mandatory'
+export type UserRole = 'User' | 'PetOwner' | 'Veterinarian' | 'Shelter' | 'Admin'
+export type ListingType = 'Sale' | 'Giveaway'
+export type ListingStatus = 'Active' | 'Completed' | 'Expired' | 'Blocked' | 'Withdrawn'
+export type AdoptionApplicationStatus = 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn' | 'Completed'
 
 export interface Session {
   accessToken: string
@@ -13,9 +17,26 @@ export interface Session {
 
 export interface User {
   id: number
-  email: string
+  personalId: string
   firstName: string
   lastName: string
+  birthDate: string
+  email: string
+  phoneNumber: string
+  role: UserRole
+  isEmailVerified: boolean
+  address: string | null
+  isActive: boolean
+  profileImageUrl: string | null
+  createdAt: string
+}
+
+/** Body of PUT user/{id}. */
+export interface UpdateUserRequest {
+  firstName: string
+  lastName: string
+  phoneNumber: string
+  address: string | null
 }
 
 export interface PagedResult<T> {
@@ -85,6 +106,7 @@ export interface AdoptionListing extends Animal {
   id: number
   shelterId: number
   shelter: { organizationName: string; phoneNumber: string }
+  petId: number
   petName: string
   size: PetSize | null
   isSterilized: boolean
@@ -93,21 +115,137 @@ export interface AdoptionListing extends Animal {
   adoptionFee: number | null
   currency: string
   isUrgent: boolean
+  status: 'Active' | 'Paused' | 'Adopted' | 'Withdrawn'
+  publishedAt: string
+  closedAt: string | null
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface MarketplaceListingPhoto extends Photo {
+  id: number
+  listingId: number
+  createdAt: string
 }
 
 export interface MarketplaceListing extends Animal {
   id: number
+  sellerId: number
+  petId: number | null
   petName: string
   birthDate: string
+  ageWeeks: number
   size: PetSize | null
   isSterilized: boolean
   isVaccinated: boolean
-  listingType: 'Sale' | 'Giveaway'
+  microchipNumber: string | null
+  listingType: ListingType
   price: number | null
   currency: string
   city: string
   contactPhone: string
   description: string | null
+  status: ListingStatus
+  expiresAt: string
+  completedAt: string | null
+  blockedAt: string | null
+  blockReason: string | null
+  withdrawnAt: string | null
+  createdAt: string
+  photos: MarketplaceListingPhoto[]
+}
+
+/** Body of POST marketplace/listings and PUT marketplace/listings/{id}. */
+export interface MarketplaceListingRequest {
+  petId: number | null
+  petName: string
+  species: PetSpecies
+  breed: string | null
+  gender: PetGender
+  birthDate: string
+  color: string | null
+  size: PetSize | null
+  isSterilized: boolean
+  isVaccinated: boolean
+  microchipNumber: string | null
+  listingType: ListingType
+  price: number | null
+  city: string
+  contactPhone: string
+  description: string | null
+}
+
+export interface CompleteMarketplaceListingRequest {
+  buyerUserId: number | null
+  buyerFullName: string
+  buyerPersonalId: string
+  buyerPhone: string | null
+  buyerAddress: string | null
+  transferredAt: string | null
+  notes: string | null
+}
+
+export interface OwnershipTransfer {
+  id: number
+  listingId: number
+  petId: number | null
+  microchipNumber: string | null
+  sellerId: number
+  buyerUserId: number | null
+  buyerFullName: string
+  buyerPersonalId: string
+  buyerPhone: string | null
+  buyerAddress: string | null
+  transferType: 'Sale' | 'Gift'
+  price: number | null
+  currency: string
+  status: 'PendingAirsSync' | 'Synced' | 'Rejected'
+  transferredAt: string
+  airsSyncedAt: string | null
+  airsReference: string | null
+  processedByUserId: number | null
+  processedAt: string | null
+  rejectionReason: string | null
+  operatorNotes: string | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface CompleteMarketplaceListingResponse {
+  listing: MarketplaceListing
+  ownershipTransfer: OwnershipTransfer
+}
+
+/** Body of POST adoptions/listings/{id}/applications. */
+export interface CreateAdoptionApplicationRequest {
+  fullName: string
+  email: string
+  phone: string
+  address: string | null
+  message: string | null
+}
+
+export interface AdoptionApplication {
+  id: number
+  listingId: number
+  shelterId: number
+  shelterName: string
+  petId: number
+  petName: string
+  applicantUserId: number
+  applicantFullName: string
+  fullName: string
+  email: string
+  phone: string
+  address: string | null
+  message: string | null
+  status: AdoptionApplicationStatus
+  reviewedAt: string | null
+  reviewedByUserId: number | null
+  decisionNote: string | null
+  withdrawnAt: string | null
+  createdAt: string
+  updatedAt: string | null
 }
 
 export interface LostPet extends Animal {

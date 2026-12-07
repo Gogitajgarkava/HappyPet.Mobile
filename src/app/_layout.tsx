@@ -69,6 +69,8 @@ function Screens() {
       <Stack.Screen name="shelters/[id]" options={{ title: t('shelter.title') }} />
       <Stack.Screen name="p/[token]" options={{ title: t('pet.title') }} />
       <Stack.Screen name="scan" options={{ title: t('scan.title') }} />
+      <Stack.Screen name="forgot-password" options={{ title: t('password.forgotTitle') }} />
+      <Stack.Screen name="reset-password" options={{ title: t('password.resetTitle') }} />
       <Stack.Screen
         name="settings"
         options={{ title: t('settings.title'), presentation: 'modal', headerRight: undefined }}
@@ -80,6 +82,14 @@ function Screens() {
         <Stack.Screen name="pets/vaccination/[petId]" options={{ title: t('vaccination.title') }} />
         <Stack.Screen name="pets/lost/[id]" options={{ title: t('lostPet.title') }} />
         <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
+        <Stack.Screen name="marketplace/new" options={{ title: t('marketplace.newTitle') }} />
+        <Stack.Screen name="marketplace/edit/[id]" options={{ title: t('marketplace.editTitle') }} />
+        <Stack.Screen name="marketplace/my" options={{ title: t('marketplace.myTitle') }} />
+        <Stack.Screen name="marketplace/complete/[id]" options={{ title: t('marketplace.completeTitle') }} />
+        <Stack.Screen name="adoptions/apply/[id]" options={{ title: t('adoption.applyTitle') }} />
+        <Stack.Screen name="adoptions/my-applications" options={{ title: t('adoption.myTitle') }} />
+        <Stack.Screen name="adoptions/application/[id]" options={{ title: t('adoption.applicationTitle') }} />
+        <Stack.Screen name="profile/edit" options={{ title: t('profile.editTitle') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/my-pets">
         <Stack.Screen name="login" options={{ title: t('appName') }} />

@@ -3,15 +3,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import type { MarketplaceListing } from '@/api/types'
+import { useAuth } from '@/auth/AuthContext'
 import { PagedList, PhotoCard, primaryPhoto } from '@/components/browse'
 import { ChipRow } from '@/components/controls'
 import { FilterBar, useListingFilters } from '@/components/filters'
-import { Intro } from '@/components/ui'
+import { Button, Intro } from '@/components/ui'
 
 type TypeFilter = 'all' | 'Sale' | 'Giveaway'
 
 export default function MarketplaceScreen() {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const filters = useListingFilters()
   const [type, setType] = useState<TypeFilter>('all')
   const active = filters.active || type !== 'all'
@@ -19,6 +21,12 @@ export default function MarketplaceScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Intro title={t('intro.marketplace.title')} text={t('intro.marketplace.text')} />
+      {user && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
+          <Button title={t('marketplace.new')} onPress={() => router.push('/marketplace/new')} />
+          <Button secondary title={t('marketplace.my')} onPress={() => router.push('/marketplace/my')} />
+        </View>
+      )}
       <FilterBar filters={filters}>
         <ChipRow<TypeFilter>
           value={type}

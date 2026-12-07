@@ -176,6 +176,8 @@ export const apiGet = <T>(path: string) => request<T>(path, {})
 export const apiCreate = <T>(path: string, body: object) => request<T>(path, json('POST', body))
 export const apiPut = <T>(path: string, body: object) => request<T>(path, json('PUT', body))
 export const apiPatch = <T>(path: string, body: object) => request<T>(path, json('PATCH', body))
+export const apiPostNoBody = <T>(path: string) => request<T>(path, { method: 'POST' })
+export const apiPutNoBody = <T>(path: string) => request<T>(path, { method: 'PUT' })
 export const apiDelete = (path: string) => request<void>(path, { method: 'DELETE' })
 export const apiUpload = <T>(path: string, form: FormData) =>
   request<T>(path, { method: 'POST', body: form }, UPLOAD_TIMEOUT_MS)

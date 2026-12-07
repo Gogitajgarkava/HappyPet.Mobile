@@ -8,7 +8,7 @@ import { Button } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 
 export default function LoginScreen() {
-  const params = useLocalSearchParams<{ email?: string; verified?: string }>()
+  const params = useLocalSearchParams<{ email?: string; verified?: string; reset?: string }>()
   const { login } = useAuth()
   const { t } = useTranslation()
   const [email, setEmail] = useState(params.email ?? '')
@@ -37,6 +37,7 @@ export default function LoginScreen() {
   return (
     <FormScreen title={t('login.title')} subtitle={t('login.subtitle')}>
       {params.verified && !failure ? <Notice tone="success" text={t('verify.done')} /> : null}
+      {params.reset && !failure ? <Notice tone="success" text={t('password.done')} /> : null}
       <Field
         label={t('login.email')}
         value={email}
@@ -64,6 +65,10 @@ export default function LoginScreen() {
         />
       )}
       <Button title={t('login.submit')} onPress={submit} busy={busy} />
+      <LinkButton
+        title={t('password.forgot')}
+        onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
+      />
       <LinkButton title={t('register.open')} onPress={() => router.push('/register')} />
     </FormScreen>
   )
