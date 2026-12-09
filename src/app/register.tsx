@@ -12,6 +12,7 @@ import {
 } from '@/auth/registration'
 import { Field, FormScreen, Notice } from '@/components/form'
 import { Button } from '@/components/ui'
+import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 
 const fields: [keyof Registration, TextInputProps][] = [
@@ -32,6 +33,7 @@ export default function RegisterScreen() {
   const [errors, setErrors] = useState<RegistrationErrors>({})
   const [failure, setFailure] = useState<{ cause: unknown } | null>(null)
   const [busy, setBusy] = useState(false)
+  const once = useSubmitOnce()
 
   async function submit() {
     const found = validateRegistration(form)
@@ -58,12 +60,14 @@ export default function RegisterScreen() {
           value={form[key]}
           onChangeText={(value) => setForm((current) => ({ ...current, [key]: value }))}
           error={errors[key] && t(`validation.${errors[key]}`)}
+          // Enter on the last field submits; the guard also covers a double press on the button.
+          {...(key === 'address' ? { returnKeyType: 'done' as const, onSubmitEditing: () => once(submit) } : {})}
           {...props}
         />
       ))}
       {Object.keys(errors).length > 0 && <Notice tone="danger" text={t('register.fix')} />}
       {failure && <Notice tone="danger" text={errorMessage(failure.cause, t('register.rejected'))} />}
-      <Button title={t('register.submit')} onPress={submit} busy={busy} />
+      <Button title={t('register.submit')} onPress={() => once(submit)} busy={busy} />
     </FormScreen>
   )
 }

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiGet } from '@/api/client'
-import { ErrorState, Loading, PetPhoto, useTheme } from './ui'
+import type { Photo } from '@/api/types'
+import { Gallery } from './gallery'
+import { ErrorState, Loading, useTheme } from './ui'
 
 /** Loads one record and shows it in a scrolling page. */
 export function DetailPage<T>({ path, children }: { path: string; children: (data: T) => ReactNode }) {
@@ -20,11 +22,11 @@ export function DetailPage<T>({ path, children }: { path: string; children: (dat
   )
 }
 
-export function Hero({ photo, title, subtitle }: { photo?: string; title: string; subtitle?: string }) {
+export function Hero({ photos, title, subtitle }: { photos: Photo[]; title: string; subtitle?: string }) {
   const theme = useTheme()
   return (
     <>
-      <PetPhoto url={photo} style={styles.photo} />
+      <Gallery photos={photos} />
       <Text style={[styles.title, { color: theme.fg }]}>{title}</Text>
       {subtitle ? <Text style={{ color: theme.muted }}>{subtitle}</Text> : null}
     </>
@@ -32,7 +34,6 @@ export function Hero({ photo, title, subtitle }: { photo?: string; title: string
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16 },
-  title: { fontSize: 26, fontWeight: '800' },
+  content: { padding: 16, gap: 12 },
+  title: { fontSize: 28, fontWeight: '800' },
 })

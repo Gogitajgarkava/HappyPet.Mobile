@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiDelete, apiGet } from '@/api/client'
 import type { Pet } from '@/api/types'
 import { Notice } from '@/components/form'
+import { Gallery } from '@/components/gallery'
 import { LostStatus } from '@/components/lostStatus'
 import { PetPhotos } from '@/components/photos'
 import { PublicProfileSection } from '@/components/publicProfile'
 import { ReminderHistory } from '@/components/reminders'
-import { Button, DeleteButton, ErrorState, Loading, PetPhoto, styles as ui, useTheme } from '@/components/ui'
+import { Button, DeleteButton, ErrorState, Loading, styles as ui, useTheme } from '@/components/ui'
 import { Vaccinations } from '@/components/vaccinations'
 import { errorMessage, formatDate } from '@/i18n'
 
@@ -51,7 +52,7 @@ export default function PetScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}>
-      <PetPhoto url={(data.photos.find((photo) => photo.isPrimary) ?? data.photos[0])?.url} style={styles.photo} />
+      <Gallery photos={data.photos} />
       <Text style={[styles.name, { color: theme.fg }]}>{data.name}</Text>
       <Text style={{ color: theme.muted }}>
         {[t(`species.${data.species}`), data.breed].filter(Boolean).join(' · ')}
@@ -93,7 +94,6 @@ export default function PetScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16 },
   name: { fontSize: 26, fontWeight: '800' },
   card: { gap: 10 },
   label: { fontSize: 12 },

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { apiDelete } from '@/api/client'
 import type { MarketplaceListing } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
-import { CallButton, Details, primaryPhoto } from '@/components/browse'
+import { CallButton, Details } from '@/components/browse'
 import { DetailPage, Hero } from '@/components/detail'
 import { Notice } from '@/components/form'
 import { Button, DeleteButton } from '@/components/ui'
@@ -34,7 +34,7 @@ export default function ListingScreen() {
           <>
             {completed && <Notice tone="success" text={t('marketplace.completed')} />}
             <Hero
-              photo={primaryPhoto(item.photos)}
+              photos={item.photos}
               title={item.petName}
               subtitle={
                 item.listingType === 'Sale'
@@ -42,6 +42,11 @@ export default function ListingScreen() {
                   : t('listing.free')
               }
             />
+            {status === 'Active' ? (
+              <CallButton phone={item.contactPhone} />
+            ) : (
+              <Notice tone="muted" text={t('marketplace.inactive')} />
+            )}
             <Details
               rows={[
                 [t('marketplace.statusLabel'), t(`marketplace.status.${status}`)],
@@ -57,11 +62,6 @@ export default function ListingScreen() {
                 [t('listing.description'), item.description],
               ]}
             />
-            {status === 'Active' ? (
-              <CallButton phone={item.contactPhone} />
-            ) : (
-              <Notice tone="muted" text={t('marketplace.inactive')} />
-            )}
             {mine && status === 'Active' && (
               <>
                 <Button

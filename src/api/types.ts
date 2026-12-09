@@ -43,6 +43,7 @@ export interface PagedResult<T> {
   items: T[]
   page: number
   totalPages: number
+  totalCount: number
 }
 
 export interface Pet {
@@ -94,7 +95,7 @@ export interface PetRequest {
   isLost: boolean
 }
 
-interface Animal {
+export interface Animal {
   species: PetSpecies
   breed: string | null
   gender: PetGender

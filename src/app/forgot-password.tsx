@@ -8,7 +8,7 @@ import { useSubmitOnce } from '@/components/useSubmitOnce'
 import { errorMessage } from '@/i18n'
 
 export default function ForgotPasswordScreen() {
-  const { email: initialEmail, change } = useLocalSearchParams<{ email?: string; change?: string }>()
+  const { email: initialEmail } = useLocalSearchParams<{ email?: string }>()
   const { t } = useTranslation()
   const [email, setEmail] = useState(initialEmail ?? '')
   const [busy, setBusy] = useState(false)
@@ -23,10 +23,7 @@ export default function ForgotPasswordScreen() {
     setNotice(null)
     try {
       await apiPost('/api/v1/auth/forgot-password', { email: email.trim() })
-      router.push({
-        pathname: '/reset-password',
-        params: { email: email.trim(), ...(change ? { change: '1' } : {}), sent: '1' },
-      })
+      router.push({ pathname: '/reset-password', params: { email: email.trim(), sent: '1' } })
     } catch (cause) {
       setNotice({ tone: 'danger', text: errorMessage(cause) })
       setBusy(false)
@@ -34,10 +31,7 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <FormScreen
-      title={t(change ? 'password.changeTitle' : 'password.forgotTitle')}
-      subtitle={t(change ? 'password.changeSubtitle' : 'password.forgotSubtitle')}
-    >
+    <FormScreen title={t('password.forgotTitle')} subtitle={t('password.forgotSubtitle')}>
       <Field
         label={t('login.email')}
         value={email}
@@ -46,7 +40,6 @@ export default function ForgotPasswordScreen() {
         autoCorrect={false}
         keyboardType="email-address"
         autoComplete="email"
-        editable={!change}
       />
       <Notice tone="muted" text={t('password.codeHint')} />
       {notice && <Notice {...notice} />}

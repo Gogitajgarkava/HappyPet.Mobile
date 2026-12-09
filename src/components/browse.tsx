@@ -1,22 +1,29 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiGet } from '@/api/client'
 import type { PagedResult, Photo } from '@/api/types'
-import { Button, EmptyState, ErrorState, Loading, PetPhoto, styles as ui, useTheme, type IconName } from './ui'
+import { radius } from '@/theme'
+import { Button, EmptyState, ErrorState, Loading, PetPhoto, Pill, styles as ui, useTheme, type IconName, type PillTone } from './ui'
 
 export const primaryPhoto = (photos: Photo[]) => (photos.find((photo) => photo.isPrimary) ?? photos[0])?.url
 
 /**
  * A paged list from the API with pull to refresh and infinite scrolling.
  * `params` are sent as query parameters; empty ones are left out.
+ * `header` scrolls away with the list, so filters do not take up the screen.
  */
 export function PagedList<T extends { id: number }>({
   queryKey,
   path,
   params = {},
+  header,
+  showCount,
+  columns = 1,
+  onRefresh,
   emptyText,
   emptyIcon = 'paw-outline',
   onClearFilters,
@@ -25,6 +32,12 @@ export function PagedList<T extends { id: number }>({
   queryKey: unknown[]
   path: string
   params?: Record<string, string>
+  header?: ReactElement
+  showCount?: boolean
+  /** Two shows a photo grid. */
+  columns?: 1 | 2
+  /** For anything in the header that should reload with the list. */
+  onRefresh?: () => void
   emptyText: string
   emptyIcon?: IconName
   /** Given when filters are active, so an empty result can offer to reset them. */
@@ -48,13 +61,16 @@ export function PagedList<T extends { id: number }>({
     placeholderData: keepPreviousData,
   })
 
-  if (list.isPending) return <Loading />
-  if (!list.data) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+  const total = list.data?.pages[0]?.totalCount
+  const items = list.data?.pages.flatMap((page) => page.items) ?? []
+  // An odd last row gets an empty cell, so its card is as wide as the others instead of stretching.
+  const rows: (T | null)[] = columns > 1 && items.length % columns ? [...items, null] : items
 
   return (
     <FlatList
-      data={list.data.pages.flatMap((page) => page.items)}
-      keyExtractor={(item) => String(item.id)}
+      numColumns={columns}
+      data={rows}
+      keyExtractor={(item, position) => (item ? String(item.id) : `spacer-${position}`)}
       contentContainerStyle={[styles.list, { paddingBottom: 16 + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -62,10 +78,29 @@ export function PagedList<T extends { id: number }>({
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage()
       }}
       refreshControl={
-        <RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={theme.brand} />
+        <RefreshControl
+          refreshing={list.isRefetching}
+          onRefresh={() => {
+            void list.refetch()
+            onRefresh?.()
+          }}
+          tintColor={theme.brand}
+        />
+      }
+      ListHeaderComponent={
+        <View style={styles.header}>
+          {header}
+          {showCount && total ? (
+            <Text style={[styles.count, { color: theme.muted }]}>{t('found', { total })}</Text>
+          ) : null}
+        </View>
       }
       ListEmptyComponent={
-        onClearFilters ? (
+        list.isPending ? (
+          <Loading />
+        ) : !list.data ? (
+          <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+        ) : onClearFilters ? (
           <EmptyState
             icon="search-outline"
             text={t('nothingFound')}
@@ -75,56 +110,67 @@ export function PagedList<T extends { id: number }>({
           <EmptyState icon={emptyIcon} text={emptyText} />
         )
       }
-      renderItem={({ item }) => <>{renderItem(item)}</>}
+      columnWrapperStyle={columns > 1 ? styles.columns : undefined}
+      renderItem={({ item }) => (
+        <View style={columns > 1 ? styles.column : styles.item}>{item ? renderItem(item) : null}</View>
+      )}
     />
   )
 }
 
-function Badge({ text }: { text: string }) {
-  const theme = useTheme()
-  return <Text style={[styles.badge, { color: theme.warning, backgroundColor: theme.warningBg }]}>{text}</Text>
-}
-
-/** Large photo card for public listings. */
+/** The web's listing card: framed photo, name and price, short facts, labels. */
 export function PhotoCard({
   photo,
   title,
   highlight,
   lines,
-  badge,
+  pills = [],
   onPress,
+  children,
 }: {
   photo?: string
   title: string
   highlight?: string
   lines: (string | null | undefined)[]
-  badge?: string | false
-  onPress: () => void
+  pills?: ({ text: string; tone: PillTone } | false | null | undefined)[]
+  onPress?: () => void
+  /** Actions under the facts, such as calling the owner. */
+  children?: ReactNode
 }) {
   const theme = useTheme()
+  const labels = pills.filter(Boolean) as { text: string; tone: PillTone }[]
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.photoCard,
-        { backgroundColor: theme.surface, borderColor: theme.line, opacity: pressed ? 0.7 : 1 },
-      ]}
-    >
-      <PetPhoto url={photo} style={styles.cover} />
-      <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <Text style={[styles.name, styles.info, { color: theme.fg }]}>{title}</Text>
-          {highlight ? <Text style={[styles.highlight, { color: theme.brand }]}>{highlight}</Text> : null}
+    <View style={[styles.photoCard, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      <Pressable
+        accessibilityRole={onPress ? 'button' : undefined}
+        disabled={!onPress}
+        onPress={onPress}
+        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      >
+        <PetPhoto url={photo} style={styles.cover} />
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            <Text numberOfLines={1} style={[styles.name, styles.info, { color: theme.fg }]}>
+              {title}
+            </Text>
+            {highlight ? <Text style={[styles.highlight, { color: theme.fg }]}>{highlight}</Text> : null}
+          </View>
+          {lines.filter(Boolean).map((line, index) => (
+            <Text key={index} style={[styles.line, { color: theme.muted }]}>
+              {line}
+            </Text>
+          ))}
+          {labels.length > 0 && (
+            <View style={styles.pills}>
+              {labels.map((label) => (
+                <Pill key={label.text} {...label} />
+              ))}
+            </View>
+          )}
         </View>
-        {lines.filter(Boolean).map((line, index) => (
-          <Text key={index} style={{ color: theme.muted }}>
-            {line}
-          </Text>
-        ))}
-        {badge ? <Badge text={badge} /> : null}
-      </View>
-    </Pressable>
+      </Pressable>
+      {children ? <View style={styles.actions}>{children}</View> : null}
+    </View>
   )
 }
 
@@ -160,22 +206,24 @@ export function PetRow({
               {line}
             </Text>
           ))}
-          {badge ? <Badge text={badge} /> : null}
+          {badge ? <Pill text={badge} tone="accent" /> : null}
         </View>
+        {onPress ? <Ionicons name="chevron-forward" size={20} color={theme.muted} /> : null}
       </Pressable>
       {children}
     </View>
   )
 }
 
+/** Short facts sit two to a row; long text takes the whole width. */
 export function Details({ rows }: { rows: [string, string | null | undefined][] }) {
   const theme = useTheme()
   return (
-    <View style={[ui.card, styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+    <View style={[ui.card, styles.facts, { backgroundColor: theme.surface, borderColor: theme.line }]}>
       {rows
         .filter(([, value]) => Boolean(value))
         .map(([label, value]) => (
-          <View key={label}>
+          <View key={label} style={String(value).length > 18 ? styles.wide : styles.half}>
             <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
             <Text style={[styles.value, { color: theme.fg }]}>{value}</Text>
           </View>
@@ -184,33 +232,43 @@ export function Details({ rows }: { rows: [string, string | null | undefined][] 
   )
 }
 
-export function CallButton({ phone }: { phone: string | null | undefined }) {
+export function CallButton({ phone, accent }: { phone: string | null | undefined; accent?: boolean }) {
   const { t } = useTranslation()
   if (!phone) return null
-  return <Button title={`${t('call')} ${phone}`} onPress={() => void Linking.openURL(`tel:${phone}`)} />
+  return (
+    <Button
+      accent={accent}
+      icon="call"
+      title={`${t('call')} ${phone}`}
+      onPress={() => void Linking.openURL(`tel:${phone}`)}
+    />
+  )
 }
 
 const styles = StyleSheet.create({
-  list: { flexGrow: 1, padding: 16, gap: 12 },
+  list: { flexGrow: 1, paddingBottom: 16, gap: 12 },
+  header: { gap: 12 },
+  count: { paddingHorizontal: 16, fontSize: 13 },
+  item: { paddingHorizontal: 16 },
+  columns: { paddingHorizontal: 16, gap: 12 },
+  // Equal shares of what is left after the gap; minWidth 0 lets long titles wrap instead of widening a column.
+  column: { flex: 1, minWidth: 0 },
   card: { gap: 10 },
-  photoCard: { borderWidth: 1, borderRadius: 24, padding: 12 },
+  photoCard: { borderWidth: 1, borderRadius: radius.soft, padding: 12 },
   cover: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16 },
-  body: { paddingTop: 12, paddingHorizontal: 2, gap: 2 },
+  body: { paddingTop: 12, paddingHorizontal: 2, gap: 3 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  highlight: { fontSize: 16, fontWeight: '800' },
+  highlight: { fontSize: 15, fontWeight: '800' },
+  line: { fontSize: 14, lineHeight: 20 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  actions: { marginTop: 12 },
   row: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  thumbnail: { width: 72, height: 72, borderRadius: 12 },
-  info: { flex: 1, gap: 2 },
+  thumbnail: { width: 92, height: 92, borderRadius: 16 },
+  info: { flex: 1, gap: 3 },
   name: { fontSize: 18, fontWeight: '700' },
-  label: { fontSize: 12 },
-  value: { fontSize: 16, fontWeight: '600' },
-  badge: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    fontWeight: '700',
-    fontSize: 12,
-  },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
+  half: { width: '50%', paddingRight: 8 },
+  wide: { width: '100%' },
+  label: { fontSize: 12, marginBottom: 2 },
+  value: { fontSize: 15, fontWeight: '600' },
 })

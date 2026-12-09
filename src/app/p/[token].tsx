@@ -15,7 +15,7 @@ export default function PublicPetScreen() {
       {(item) => (
         <>
           <Hero
-            photo={(item.photos.find((photo) => photo.isPrimary) ?? item.photos[0])?.url}
+            photos={item.photos}
             title={item.name}
             subtitle={item.isDeceased ? t('pets.deceased') : item.isLost ? t('pets.lost') : undefined}
           />
