@@ -19,9 +19,18 @@ const photos = [
   { id: 2, url: 'https://example.test/2.jpg', isPrimary: false },
 ]
 
+// Every query and mutation keeps a garbage-collection timer; a client that is never cleared keeps Jest's worker alive.
+let client: QueryClient
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { retry: false, gcTime: 0 } } })
+})
+afterEach(() => {
+  client.clear()
+})
+
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <AppThemeProvider>
         <PhotoList
           photos={photos}

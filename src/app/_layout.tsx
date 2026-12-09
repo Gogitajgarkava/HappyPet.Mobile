@@ -59,13 +59,22 @@ function Navigation() {
 function Screens() {
   const { status } = useAuth()
   const { t } = useTranslation()
+  const { colors } = useAppTheme()
 
   if (status === 'loading') return <Loading />
 
   // Browsing is public. Only a signed-in user's own data is protected.
   const signedIn = status === 'signedIn'
   return (
-    <Stack screenOptions={{ headerTransparent: false, headerRight: () => <SettingsButton /> }}>
+    <Stack
+      screenOptions={{
+        headerTransparent: false,
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.bg },
+        headerTitleStyle: { fontWeight: '800' },
+        headerRight: () => <SettingsButton />,
+      }}
+    >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="adoptions/[id]" options={{ title: t('tabs.adoptions') }} />
       <Stack.Screen name="marketplace/[id]" options={{ title: t('tabs.marketplace') }} />
@@ -92,6 +101,7 @@ function Screens() {
         <Stack.Screen name="adoptions/apply/[id]" options={{ title: t('adoption.applyTitle') }} />
         <Stack.Screen name="adoptions/my-applications" options={{ title: t('adoption.myTitle') }} />
         <Stack.Screen name="adoptions/application/[id]" options={{ title: t('adoption.applicationTitle') }} />
+        <Stack.Screen name="change-password" options={{ title: t('password.changeTitle') }} />
         <Stack.Screen name="profile/edit" options={{ title: t('profile.editTitle') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/my-pets">

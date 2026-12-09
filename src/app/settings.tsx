@@ -1,13 +1,31 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '@/auth/AuthContext'
 import { Segmented } from '@/components/controls'
-import { Button, useTheme } from '@/components/ui'
+import { DeleteAccount } from '@/components/deleteAccount'
+import { Button, useTheme, type IconName } from '@/components/ui'
 import { setLanguage } from '@/i18n'
-import { useAppTheme } from '@/theme'
+import { radius, useAppTheme } from '@/theme'
+
+function MenuRow({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
+  const theme = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { borderTopColor: theme.line, opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Ionicons name={icon} size={20} color={theme.muted} />
+      <Text style={[styles.rowTitle, { color: theme.fg }]}>{title}</Text>
+      <Ionicons name="chevron-forward" size={20} color={theme.muted} />
+    </Pressable>
+  )
+}
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation()
@@ -45,23 +63,30 @@ export default function SettingsScreen() {
       <Text style={heading}>{t('settings.account')}</Text>
       {user ? (
         <View style={styles.account}>
-          <Text style={[styles.name, { color: theme.fg }]}>
-            {user.firstName} {user.lastName}
-          </Text>
-          <Text style={{ color: theme.muted }}>{user.email}</Text>
-          <Text style={{ color: theme.muted }}>{t(`role.${user.role}`)}</Text>
-          <Button secondary title={t('profile.edit')} onPress={() => router.push('/profile/edit')} />
-          <Button secondary title={t('marketplace.my')} onPress={() => router.push('/marketplace/my')} />
-          <Button secondary title={t('adoption.my')} onPress={() => router.push('/adoptions/my-applications')} />
+          <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+            <View style={styles.who}>
+              <Text style={[styles.name, { color: theme.fg }]}>
+                {user.firstName} {user.lastName}
+              </Text>
+              <Text style={{ color: theme.muted }}>{user.email}</Text>
+              <Text style={{ color: theme.muted }}>{t(`role.${user.role}`)}</Text>
+            </View>
+            <MenuRow icon="person-outline" title={t('profile.edit')} onPress={() => router.push('/profile/edit')} />
+            <MenuRow icon="pricetag-outline" title={t('marketplace.my')} onPress={() => router.push('/marketplace/my')} />
+            <MenuRow
+              icon="heart-outline"
+              title={t('adoption.my')}
+              onPress={() => router.push('/adoptions/my-applications')}
+            />
+            <MenuRow
+              icon="key-outline"
+              title={t('password.change')}
+              onPress={() => router.push('/change-password')}
+            />
+          </View>
           <Button
             secondary
-            title={t('password.change')}
-            onPress={() =>
-              router.push({ pathname: '/forgot-password', params: { email: user.email, change: '1' } })
-            }
-          />
-          <Button
-            secondary
+            icon="log-out-outline"
             busy={busy}
             title={t('pets.logout')}
             onPress={() => {
@@ -69,6 +94,7 @@ export default function SettingsScreen() {
               void logout().finally(() => setBusy(false))
             }}
           />
+          <DeleteAccount />
         </View>
       ) : (
         <View style={styles.account}>
@@ -84,5 +110,9 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   heading: { fontSize: 17, fontWeight: '700', marginTop: 8 },
   account: { gap: 10 },
+  group: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
+  who: { padding: 16, gap: 2 },
   name: { fontSize: 18, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: 1 },
+  rowTitle: { flex: 1, fontSize: 16, fontWeight: '600' },
 })

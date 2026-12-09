@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { radius } from '@/theme'
 import { useTheme, type IconName } from './ui'
 
 export interface Option<T extends string> {
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 12,
   },
   grow: { flex: 1, paddingHorizontal: 6 },
   search: {
@@ -181,10 +182,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginHorizontal: 16,
-    paddingLeft: 12,
+    paddingLeft: 14,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
   },
-  input: { flex: 1, minHeight: 44, fontSize: 16 },
+  input: { flex: 1, minHeight: 48, fontSize: 16 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 })

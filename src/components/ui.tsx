@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { errorMessage } from '@/i18n'
-import { useAppTheme } from '@/theme'
+import { radius, useAppTheme } from '@/theme'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -28,6 +28,8 @@ export function Button({
   secondary,
   danger,
   disabled,
+  accent,
+  icon,
   accessibilityLabel = title,
 }: {
   title: string
@@ -36,25 +38,36 @@ export function Button({
   secondary?: boolean
   danger?: boolean
   disabled?: boolean
+  /** The warm colour the web uses for lost pets. */
+  accent?: boolean
+  icon?: IconName
   accessibilityLabel?: string
 }) {
   const theme = useTheme()
-  const color = danger ? theme.danger : secondary ? theme.onBrandSubtle : theme.onBrand
-  const background = danger ? theme.surface : secondary ? theme.brandSubtle : theme.brand
+  const color = danger ? theme.danger : secondary ? theme.fg : accent ? theme.onAccent : theme.onBrand
+  const background = danger || secondary ? theme.surface : accent ? theme.accent : theme.brand
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ busy: !!busy, disabled: !!(busy || disabled) }}
-      disabled={busy || disabled}
+      disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: background, opacity: disabled ? 0.5 : pressed || busy ? 0.7 : 1 },
+        secondary && { borderWidth: 1, borderColor: theme.lineStrong },
         danger && { borderWidth: 1, borderColor: theme.danger },
       ]}
     >
-      {busy ? <ActivityIndicator color={color} /> : <Text style={[styles.buttonText, { color }]}>{title}</Text>}
+      {busy ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        <View style={styles.buttonRow}>
+          {icon ? <Ionicons name={icon} size={20} color={color} /> : null}
+          <Text style={[styles.buttonText, { color }]}>{title}</Text>
+        </View>
+      )}
     </Pressable>
   )
 }
@@ -72,6 +85,18 @@ export function SettingsButton() {
       <Ionicons name="settings-outline" size={24} color={theme.fg} />
     </Pressable>
   )
+}
+
+export type PillTone = 'brand' | 'accent' | 'neutral'
+
+export function Pill({ text, tone = 'neutral' }: { text: string; tone?: PillTone }) {
+  const theme = useTheme()
+  const [color, backgroundColor] = {
+    brand: [theme.onBrandSubtle, theme.brandSubtle],
+    accent: [theme.accent, theme.accentBg],
+    neutral: [theme.muted, theme.surface3],
+  }[tone]
+  return <Text style={[styles.pill, { color, backgroundColor }]}>{text}</Text>
 }
 
 export function Logo({ size = 40 }: { size?: number }) {
@@ -92,7 +117,7 @@ export function Intro({ title, text }: { title: string; text: string }) {
       <Text accessibilityRole="header" style={[styles.introTitle, { color: theme.fg }]}>
         {title}
       </Text>
-      <Text style={{ color: theme.muted, lineHeight: 20 }}>{text}</Text>
+      <Text style={[styles.introText, { color: theme.muted }]}>{text}</Text>
     </View>
   )
 }
@@ -180,12 +205,30 @@ export function PetPhoto({ url, style }: { url?: string; style: ImageStyle & Vie
 export const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   message: { fontSize: 15, textAlign: 'center' },
-  button: { minHeight: 52, justifyContent: 'center', borderRadius: 16, paddingHorizontal: 24, alignItems: 'center' },
-  intro: { paddingHorizontal: 16, paddingTop: 16, gap: 4 },
-  introTitle: { fontSize: 26, fontWeight: '800' },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  button: {
+    minHeight: 52,
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  intro: { paddingHorizontal: 16, paddingTop: 12, gap: 6 },
+  introTitle: { fontSize: 28, fontWeight: '800' },
+  introText: { fontSize: 15, lineHeight: 22 },
+  buttonText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  pill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    overflow: 'hidden',
+    fontWeight: '700',
+    fontSize: 12,
+  },
   confirm: { gap: 8 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  card: { borderWidth: 1, borderRadius: 20, padding: 14 },
+  card: { borderWidth: 1, borderRadius: radius.card, padding: 14 },
 })

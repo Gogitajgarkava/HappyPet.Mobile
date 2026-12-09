@@ -97,8 +97,10 @@ export default function ResetPasswordScreen() {
         title={t('password.resend')}
         onPress={() =>
           router.replace({
-            pathname: '/forgot-password',
-            params: { email: email.trim(), ...(params.change ? { change: '1' } : {}) },
+            // Changing needs the current password again; forgetting only needs the email.
+            ...(params.change
+              ? { pathname: '/change-password' as const }
+              : { pathname: '/forgot-password' as const, params: { email: email.trim() } }),
           })
         }
       />
