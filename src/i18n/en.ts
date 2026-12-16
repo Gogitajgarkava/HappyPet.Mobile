@@ -351,6 +351,12 @@ export const en: typeof ka = {
     failed: 'The camera could not start.',
     camera: 'Camera for scanning QR codes',
   },
+  inbox: {
+    title: 'Notifications',
+    bellUnread: 'Notifications ({{count}} unread)',
+    markAllRead: 'Mark all as read',
+    empty: 'No notifications yet',
+  },
   reminders: {
     title: 'Reminders',
     dueTitle: 'Due vaccinations ({{days}} days)',

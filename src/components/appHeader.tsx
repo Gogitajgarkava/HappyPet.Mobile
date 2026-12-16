@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { setLanguage } from '@/i18n'
+import { NotificationBell } from '@/inbox/NotificationBell'
 import { radius } from '@/theme'
 import { Logo, SettingsButton, useTheme } from './ui'
 
@@ -47,6 +48,7 @@ export function AppHeader() {
             </Pressable>
           ))}
         </View>
+        <NotificationBell />
         <SettingsButton />
       </View>
     </View>

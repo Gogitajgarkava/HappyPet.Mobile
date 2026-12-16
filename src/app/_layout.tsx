@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
 import { Loading, SettingsButton } from '@/components/ui'
 import '@/i18n'
+import { NotificationBell } from '@/inbox/NotificationBell'
 import { NotificationsProvider } from '@/notifications/NotificationsContext'
 import { AppThemeProvider, useAppTheme } from '@/theme'
 
@@ -72,7 +73,12 @@ function Screens() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },
         headerTitleStyle: { fontWeight: '800' },
-        headerRight: () => <SettingsButton />,
+        headerRight: () => (
+          <>
+            <NotificationBell />
+            <SettingsButton />
+          </>
+        ),
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -93,6 +99,7 @@ function Screens() {
         <Stack.Screen name="pets/edit/[id]" options={{ title: t('petForm.editTitle') }} />
         <Stack.Screen name="pets/vaccination/[petId]" options={{ title: t('vaccination.title') }} />
         <Stack.Screen name="pets/lost/[id]" options={{ title: t('lostPet.title') }} />
+        <Stack.Screen name="notifications" options={{ title: t('inbox.title') }} />
         <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
         <Stack.Screen name="marketplace/new" options={{ title: t('marketplace.newTitle') }} />
         <Stack.Screen name="marketplace/edit/[id]" options={{ title: t('marketplace.editTitle') }} />
